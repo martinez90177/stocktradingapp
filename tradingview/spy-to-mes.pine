@@ -11,7 +11,7 @@
 // lines stay still. Before the lock time it uses yesterday's locked ratio. The ratio drifts ~1 MES point a day.
 indicator("SPY levels -> MES (safe)", overlay=true, max_labels_count=200, max_lines_count=50)
 
-postTxt   = input.text_area("Over 715.77 --> 716.41 --> 717.52\nUnder 713.5 --> 712.4 --> 710.71", "Paste Mamba's SPY post")   // SPY, MES or MNQ numbers all work. Keep this label: TradingView keeps the pasted post under it.
+postTxt   = input.text_area("", "Paste Mamba's SPY post")   // SPY, MES or MNQ numbers all work. Keep this label: TradingView keeps the pasted post under it.
 underTxt  = input.string("", "Under line (if it didn't come through above)", tooltip="Phones often paste only the first line of his post. If the UNDER levels are missing, paste or type his Under line here, e.g. 713.5 --> 712.4 --> 710.71")
 buf       = input.float(2.0, "Safety buffer (MES points)", minval=0, step=0.25, tooltip="Entries are moved this far past the converted level; targets are moved this far in.")
 needSpy   = input.bool(true, "Entry only valid after a SPY candle closes past his level")   // with MES/MNQ numbers, that instrument's candle
@@ -290,7 +290,10 @@ if barstate.islast
     if showPanel
         table.clear(info, 0, 0, 0, 3)
         int r = 0
-        if array.size(dns) == 0 or array.size(ups) == 0
+        if array.size(dns) == 0 and array.size(ups) == 0
+            table.cell(info, 0, r, "Paste Mamba's post in this indicator's settings (double-tap its name)", text_color=color.orange, text_size=size.normal, text_halign=text.align_left)
+            r += 1
+        else if array.size(dns) == 0 or array.size(ups) == 0
             table.cell(info, 0, r, "No " + (array.size(dns) == 0 ? "UNDER" : "OVER") + " numbers read from your paste" + (array.size(dns) == 0 ? ": put his Under line in the 'Under line' box" : ""), text_color=color.orange, text_size=size.normal, text_halign=text.align_left)
             r += 1
         else if not timeframe.isintraday
