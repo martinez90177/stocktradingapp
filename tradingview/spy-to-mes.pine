@@ -1,29 +1,34 @@
 //@version=6
-// Paste Mamba's morning SPY post into the settings. Draws his levels on the MES (or ES) chart, played safe:
-//  - An entry only counts once a SPY candle FINISHES past his SPY number (a touch, or MES getting near, isn't enough).
+// Paste Mamba's post into the settings. Works with his SPY, MES/ES or MNQ/NQ numbers (it tells them apart by size)
+// and draws them on whatever chart it's on (MES, ES, MNQ, NQ), played safe:
+//  - An entry only counts once a candle of HIS instrument FINISHES past his number (a touch isn't enough).
 //  - Entries are pushed a few MES points further out; targets are pulled a few points in (take profit a bit early).
 //  - Both sides are watched all day, each on its own: a short in the morning doesn't stop the long side from
 //    confirming later. The panel shows one row per side.
-//  - Fires an alert when SPY confirms an entry or reaches a target (create an alert on "Any alert() function call").
-// Conversion: MES level = SPY level x (MES price / SPY price). The ratio is LOCKED once a day, from the
+//  - Fires an alert when his instrument confirms an entry or reaches a target (create an alert on "Any alert() function call").
+// Conversion: chart level = his level x (chart price / his instrument's price). The ratio is LOCKED once a day, from the
 // opens of the first candle at or after the lock time (opens never change once a candle starts), so the
 // lines stay still. Before the lock time it uses yesterday's locked ratio. The ratio drifts ~1 MES point a day.
 indicator("SPY levels -> MES (safe)", overlay=true, max_labels_count=200)
 
-postTxt   = input.text_area("Over 715.77 --> 716.41 --> 717.52\nUnder 713.5 --> 712.4 --> 710.71", "Paste Mamba's SPY post")
+postTxt   = input.text_area("Over 715.77 --> 716.41 --> 717.52\nUnder 713.5 --> 712.4 --> 710.71", "Paste Mamba's post (SPY, MES or MNQ)")
 underTxt  = input.string("", "Under line (if it didn't come through above)", tooltip="Phones often paste only the first line of his post. If the UNDER levels are missing, paste or type his Under line here, e.g. 713.5 --> 712.4 --> 710.71")
 buf       = input.float(2.0, "Safety buffer (MES points)", minval=0, step=0.25, tooltip="Entries are moved this far past the converted level; targets are moved this far in.")
-needSpy   = input.bool(true, "Entry only valid after a SPY candle closes past his level")
-startHM   = input.int(930, "Levels active from (ET, HHMM)", tooltip="SPY crosses before this time are ignored.")
-lockHM    = input.int(935, "Lock the conversion at (ET, HHMM)", tooltip="The SPY-to-MES ratio is fixed once a day from the opens of the first candle at or after this time. 9:35 avoids the noisy 9:30 opening print.")
+needSpy   = input.bool(true, "Entry only valid after a candle of his instrument closes past his level")
+startHM   = input.int(930, "Levels active from (ET, HHMM)", tooltip="Crosses before this time are ignored.")
+lockHM    = input.int(935, "Lock the conversion at (ET, HHMM)", tooltip="The conversion is fixed once a day from the opens of the first candle at or after this time. 9:35 avoids the noisy 9:30 opening print.")
 spySym    = input.symbol("AMEX:SPY", "SPY symbol")
 lblPos    = input.string("End of lines", "Line names", options=["End of lines", "Start of day", "Off"], group="Display")
-showSpy   = input.bool(false, "Add his SPY number to each name", group="Display")
+showSpy   = input.bool(false, "Add his original number to each name", group="Display")
 showZone  = input.bool(true, "Shade the no-trade zone between OVER and UNDER", group="Display")
 showPanel = input.bool(true, "Status panel", group="Display")
 panelPos  = input.string("Top right", "Panel position", options=["Top right", "Middle right", "Bottom right", "Top left", "Bottom left"], tooltip="On a phone the chart name covers the top; Middle right keeps the panel clear of it.", group="Display")
 upCol     = input.color(color.teal, "Over side", group="Display")
 dnCol     = input.color(color.red, "Under side", group="Display")
+// Added later: kept at the end so settings you already saved keep their place
+srcMode   = input.string("Auto", "His numbers are", options=["Auto", "SPY", "MES / ES", "MNQ / NQ"], tooltip="Auto: under 2000 = SPY; otherwise whichever of ES or NQ is closest in price.")
+esSym     = input.symbol("CME_MINI:ES1!", "ES symbol (for MES/ES numbers)")
+nqSym     = input.symbol("CME_MINI:NQ1!", "NQ symbol (for MNQ/NQ numbers)")
 
 TZ = "America/New_York"
 
@@ -31,20 +36,29 @@ TZ = "America/New_York"
 spyExt = ticker.modify(spySym, session.extended)
 [spyO, spyC, spyH, spyL, spyT] = request.security(spyExt, timeframe.period, [open, close, high, low, time])
 fresh = spyT == time and spyC > 0   // SPY has a bar at the same time as the chart
+[esO, esC, esH, esL] = request.security(esSym, timeframe.period, [open, close, high, low])
+[nqO, nqC, nqH, nqL] = request.security(nqSym, timeframe.period, [open, close, high, low])
 
 hm     = hour(time, TZ) * 100 + minute(time, TZ)
 dayKey = year(time, TZ) * 10000 + month(time, TZ) * 100 + dayofmonth(time, TZ)
-var float ratio = na
+var float rSpy = na
+var float rEs = na
+var float rNq = na
 var int lockedDay = 0
 var int lockedAt = 0
 // Lock once a day from candle OPENS: fixed the moment the candle starts, so the lines never follow the price.
-if fresh and spyO > 0 and hm >= lockHM and hm < 1600 and dayKey != lockedDay
-    ratio := open / spyO
+if fresh and spyO > 0 and esO > 0 and nqO > 0 and hm >= lockHM and hm < 1600 and dayKey != lockedDay
+    rSpy := open / spyO
+    rEs := open / esO
+    rNq := open / nqO
     lockedDay := dayKey
     lockedAt := time
-// Only if the chart has no lock candle at all yet (very short history): one fixed value from a finished candle.
-if na(ratio) and fresh and barstate.isconfirmed
-    ratio := close / spyC
+// No lock candle on the chart (short history, or an hourly/daily chart where SPY candles don't line up):
+// one fixed value from a finished candle.
+if na(rSpy) and spyC > 0 and esC > 0 and nqC > 0 and barstate.isconfirmed
+    rSpy := close / spyC
+    rEs := close / esC
+    rNq := close / nqC
     lockedAt := time
 
 // Reads numbers from the post; numbers after "Over" go up, after "Under" go down
@@ -97,12 +111,24 @@ if barstate.isfirst
     upHit := array.new_bool(array.size(u), false)
     dnHit := array.new_bool(array.size(d), false)
 
-// Only today's bars from the start time count
-sameDay = year(time, TZ) == year(timenow, TZ) and month(time, TZ) == month(timenow, TZ) and dayofmonth(time, TZ) == dayofmonth(timenow, TZ)
-active  = sameDay and hm >= startHM and fresh
+// "Today" = the day of the chart's newest candle (not the clock), so after hours and on weekends you still
+// see the last session's levels.
+lastDay = year(last_bar_time, TZ) * 10000 + month(last_bar_time, TZ) * 100 + dayofmonth(last_bar_time, TZ)
+sameDay = dayKey == lastDay
 
-// Watch SPY itself. Entry = a FINISHED SPY candle closed past the level (a live candle poking through
-// doesn't count, it can still snap back). Target = SPY touched it, after the entry.
+// Which instrument his numbers are in: 0 SPY, 1 ES/MES, 2 NQ/MNQ
+firstLv = array.size(ups) > 0 ? array.get(ups, 0) : array.size(dns) > 0 ? array.get(dns, 0) : na
+int kind = srcMode == "SPY" ? 0 : srcMode == "MES / ES" ? 1 : srcMode == "MNQ / NQ" ? 2 : na(firstLv) or firstLv < 2000 ? 0 : math.abs(firstLv / esC - 1) <= math.abs(firstLv / nqC - 1) ? 1 : 2
+ratio   = kind == 0 ? rSpy : kind == 1 ? rEs : rNq
+srcName = kind == 0 ? "SPY" : kind == 1 ? "MES" : "MNQ"   // MES = ES prices, MNQ = NQ prices
+// His instrument's candle, to confirm entries and targets on
+wC = kind == 0 ? spyC : kind == 1 ? esC : nqC
+wH = kind == 0 ? spyH : kind == 1 ? esH : nqH
+wL = kind == 0 ? spyL : kind == 1 ? esL : nqL
+active  = sameDay and hm >= startHM and timeframe.isintraday and (kind != 0 or fresh) and wC > 0
+
+// Watch his instrument itself. Entry = a FINISHED candle closed past the level (a live candle poking through
+// doesn't count, it can still snap back). Target = it touched the target, after the entry.
 checkSide(array<float> lv, array<bool> hits, bool isUp, color c) =>
     n = array.size(lv)
     // Everything that happens on one candle goes into ONE marker ("SHORT · PT1 · PT2"), so markers never pile up
@@ -114,15 +140,15 @@ checkSide(array<float> lv, array<bool> hits, bool isUp, color c) =>
         for i = 0 to n - 1
             if not array.get(hits, i) and (i == 0 or array.get(hits, 0))
                 L = array.get(lv, i)
-                hit = i == 0 ? (barstate.isconfirmed and (isUp ? spyC >= L : spyC <= L)) : (isUp ? spyH >= L : spyL <= L)
+                hit = i == 0 ? (barstate.isconfirmed and (isUp ? wC >= L : wC <= L)) : (isUp ? wH >= L : wL <= L)
                 if hit
                     array.set(hits, i, true)
-                    txt = i == 0 ? "SPY closed " + (isUp ? "over " : "under ") + str.tostring(L) : "SPY hit PT" + str.tostring(i) + " " + str.tostring(L)
+                    txt = i == 0 ? srcName + " closed " + (isUp ? "over " : "under ") + str.tostring(L) : srcName + " hit PT" + str.tostring(i) + " " + str.tostring(L)
                     tag = i == 0 ? (isUp ? "LONG" : "SHORT") : "PT" + str.tostring(i)
                     gotEntry := gotEntry or i == 0
                     tags := tags == "" ? tag : tags + " · " + tag
                     tips := tips == "" ? txt : tips + "\n" + txt
-                    alert(txt + "  (MES " + str.tostring(close, format.mintick) + ")", alert.freq_once_per_bar)
+                    alert(txt + "  (" + syminfo.ticker + " " + str.tostring(close, format.mintick) + ")", alert.freq_once_per_bar)
     if tags != ""
         label.new(bar_index, isUp ? high : low, tags, style=isUp ? label.style_label_down : label.style_label_up, color=color.new(c, gotEntry ? 0 : 35), textcolor=color.white, size=size.tiny, tooltip=tips + "\nat " + str.format_time(time, "HH:mm", TZ) + " ET")
 
@@ -153,7 +179,7 @@ lvlOf(array<float> lv, int i, bool isUp) =>
         out := i == 0 ? (isUp ? roundUp(conv + buf) : roundDn(conv - buf)) : (isUp ? roundDn(conv - buf) : roundUp(conv + buf))
     out
 
-// Colours, each side on its own: until SPY confirms that side, its entry is a bit faint and its targets
+// Colours, each side on its own: until his instrument confirms that side, its entry is a bit faint and its targets
 // lighter; once it confirms, the whole side goes solid. The other side is never faded.
 colOf(bool isUp, int i) =>
     c = isUp ? upCol : dnCol
@@ -167,7 +193,7 @@ colOf(bool isUp, int i) =>
 
 // Shown on today's chart only, 9:00 AM to 5:00 PM ET. Drawn as plots, so they sit in one place
 // (nothing slides up or down as new candles print) and their values show on the price scale.
-showWin = sameDay and hm >= 900 and hm < 1700
+showWin = sameDay and timeframe.isintraday and hm >= 900 and hm < 1700
 var int t0 = 0
 var int t0Day = 0
 var int t1 = 0
@@ -196,7 +222,7 @@ fill(pU, pD, showZone and inSide == 0 ? color.new(color.gray, 92) : na, "No-trad
 nameOf(array<float> lv, array<bool> hits, bool isUp, int i, float p) =>
     done = hitOf(hits, i)
     base = i == 0 ? (isUp ? "OVER" : "UNDER") : (isUp ? "▲ PT" : "▼ PT") + str.tostring(i)
-    base + "  " + str.tostring(p, format.mintick) + (done ? "  ✓" : "") + (showSpy ? "   SPY " + str.tostring(array.get(lv, i)) : "")
+    base + "  " + str.tostring(p, format.mintick) + (done ? "  ✓" : "") + (showSpy ? "   " + srcName + " " + str.tostring(array.get(lv, i)) : "")
 
 labelSide(array<float> lv, array<bool> hits, bool isUp, array<label> lbs) =>
     n = math.min(array.size(lv), 3)
@@ -217,12 +243,12 @@ var table info = table.new(pos, 1, 4, bgcolor=chart.bg_color, frame_color=color.
 spyLv(array<float> lv) => array.size(lv) > 0 ? str.tostring(array.get(lv, 0)) : "-"
 hhmm(int t) => str.format_time(t, "HH:mm", TZ)
 
-// "LONG   waiting: SPY close over 705"  or  "LONG   ✓ 10:05   PT1 ✓   PT2 –"
+// "LONG   waiting: SPY close over 705 (MES 7080.75)"  or  "LONG   ✓ 10:05   PT1 ✓   PT2 –"
 sideTxt(array<float> lv, array<bool> h, bool isUp, int at) =>
     nm = isUp ? "LONG " : "SHORT"
     string s = ""
     if at == 0
-        s := nm + "   waiting: SPY close " + (isUp ? "over " : "under ") + spyLv(lv) + "  (MES " + str.tostring(lvlOf(lv, 0, isUp), format.mintick) + ")"
+        s := nm + "   waiting: " + srcName + " close " + (isUp ? "over " : "under ") + spyLv(lv) + "  (" + syminfo.ticker + " " + str.tostring(lvlOf(lv, 0, isUp), format.mintick) + ")"
     else
         s := nm + "   ✓ " + hhmm(at)
         n = math.min(array.size(lv), 3)
@@ -244,16 +270,22 @@ if barstate.islast
         if array.size(dns) == 0 or array.size(ups) == 0
             table.cell(info, 0, r, "No " + (array.size(dns) == 0 ? "UNDER" : "OVER") + " numbers read from your paste" + (array.size(dns) == 0 ? ": put his Under line in the 'Under line' box" : ""), text_color=color.orange, text_size=size.normal, text_halign=text.align_left)
             r += 1
+        else if not timeframe.isintraday
+            table.cell(info, 0, r, "Switch to a 1 to 15 minute chart to see his levels", text_color=color.orange, text_size=size.normal, text_halign=text.align_left)
+            r += 1
         else if na(ratio)
-            table.cell(info, 0, r, "Waiting for SPY data", text_color=color.gray, text_size=size.normal, text_halign=text.align_left)
+            table.cell(info, 0, r, "Waiting for " + srcName + " data", text_color=color.gray, text_size=size.normal, text_halign=text.align_left)
             r += 1
         else
-            if not sameDay or hm < startHM
-                table.cell(info, 0, r, "Levels go live at " + str.tostring(math.floor(startHM / 100)) + ":" + str.format("{0,number,00}", startHM % 100) + " ET", text_color=color.gray, text_size=size.small, text_halign=text.align_left)
+            if hm < 900
+                table.cell(info, 0, r, "Lines appear at 9:00 ET", text_color=color.gray, text_size=size.small, text_halign=text.align_left)
+                r += 1
+            else if hm < startHM
+                table.cell(info, 0, r, "Entries count from " + str.tostring(math.floor(startHM / 100)) + ":" + str.format("{0,number,00}", startHM % 100) + " ET", text_color=color.gray, text_size=size.small, text_halign=text.align_left)
                 r += 1
             // one row per side, each on its own
             table.cell(info, 0, r, sideTxt(ups, upHit, true, upAt), text_color=upAt > 0 ? upCol : color.new(upCol, 35), text_size=size.normal, text_halign=text.align_left)
             table.cell(info, 0, r + 1, sideTxt(dns, dnHit, false, dnAt), text_color=dnAt > 0 ? dnCol : color.new(dnCol, 35), text_size=size.normal, text_halign=text.align_left)
             r += 2
         if r < 4
-            table.cell(info, 0, r, "SPY→" + syminfo.ticker + " x" + str.tostring(ratio, "#.###") + "  locked " + str.format_time(lockedAt, "MMM d HH:mm", TZ) + "  buffer " + str.tostring(buf), text_color=color.gray, text_size=size.small, text_halign=text.align_left)
+            table.cell(info, 0, r, srcName + "→" + syminfo.ticker + " x" + str.tostring(ratio, "#.###") + "  locked " + str.format_time(lockedAt, "MMM d HH:mm", TZ) + "  buffer " + str.tostring(buf), text_color=color.gray, text_size=size.small, text_halign=text.align_left)
