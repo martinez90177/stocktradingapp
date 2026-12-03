@@ -11,15 +11,15 @@
 // lines stay still. Before the lock time it uses yesterday's locked ratio. The ratio drifts ~1 MES point a day.
 indicator("SPY levels -> MES (safe)", overlay=true, max_labels_count=200)
 
-postTxt   = input.text_area("Over 715.77 --> 716.41 --> 717.52\nUnder 713.5 --> 712.4 --> 710.71", "Paste Mamba's post (SPY, MES or MNQ)")
+postTxt   = input.text_area("Over 715.77 --> 716.41 --> 717.52\nUnder 713.5 --> 712.4 --> 710.71", "Paste Mamba's SPY post")   // SPY, MES or MNQ numbers all work. Keep this label: TradingView keeps the pasted post under it.
 underTxt  = input.string("", "Under line (if it didn't come through above)", tooltip="Phones often paste only the first line of his post. If the UNDER levels are missing, paste or type his Under line here, e.g. 713.5 --> 712.4 --> 710.71")
 buf       = input.float(2.0, "Safety buffer (MES points)", minval=0, step=0.25, tooltip="Entries are moved this far past the converted level; targets are moved this far in.")
-needSpy   = input.bool(true, "Entry only valid after a candle of his instrument closes past his level")
+needSpy   = input.bool(true, "Entry only valid after a SPY candle closes past his level")   // with MES/MNQ numbers, that instrument's candle
 startHM   = input.int(930, "Levels active from (ET, HHMM)", tooltip="Crosses before this time are ignored.")
 lockHM    = input.int(935, "Lock the conversion at (ET, HHMM)", tooltip="The conversion is fixed once a day from the opens of the first candle at or after this time. 9:35 avoids the noisy 9:30 opening print.")
 spySym    = input.symbol("AMEX:SPY", "SPY symbol")
 lblPos    = input.string("End of lines", "Line names", options=["End of lines", "Start of day", "Off"], group="Display")
-showSpy   = input.bool(false, "Add his original number to each name", group="Display")
+showSpy   = input.bool(false, "Add his SPY number to each name", group="Display")
 showZone  = input.bool(true, "Shade the no-trade zone between OVER and UNDER", group="Display")
 showPanel = input.bool(true, "Status panel", group="Display")
 panelPos  = input.string("Top right", "Panel position", options=["Top right", "Middle right", "Bottom right", "Top left", "Bottom left"], tooltip="On a phone the chart name covers the top; Middle right keeps the panel clear of it.", group="Display")
