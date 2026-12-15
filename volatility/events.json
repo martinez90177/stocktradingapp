@@ -9,6 +9,11 @@
       "date": "2026-11-17",
       "timing": "unknown",
       "source": "Yahoo earnings calendar"
+    },
+    {
+      "date": "2027-02-24",
+      "timing": "unknown",
+      "source": "Yahoo earnings calendar"
     }
   ],
   "AAPL": [
@@ -31,6 +36,11 @@
   "AMZN": [
     {
       "date": "2026-10-29",
+      "timing": "unknown",
+      "source": "Yahoo earnings calendar"
+    },
+    {
+      "date": "2027-02-04",
       "timing": "unknown",
       "source": "Yahoo earnings calendar"
     }
@@ -79,6 +89,11 @@
   "GOOGL": [
     {
       "date": "2026-10-28",
+      "timing": "unknown",
+      "source": "Yahoo earnings calendar"
+    },
+    {
+      "date": "2027-02-03",
       "timing": "unknown",
       "source": "Yahoo earnings calendar"
     }
