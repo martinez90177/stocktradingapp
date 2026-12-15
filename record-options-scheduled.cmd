@@ -22,4 +22,8 @@ echo -- rebuilding site -- >> "logs\options.log"
 "%NODE%" "%HERE%publish-site.mjs" >> "logs\options.log" 2>&1
 echo site rebuild exit code %ERRORLEVEL% >> "logs\options.log"
 
+REM And send the day's recording to GitHub so the website gets it too.
+echo -- pushing data to GitHub -- >> "logs\options.log"
+call "%HERE%push-data.cmd" >> "logs\options.log" 2>&1
+
 exit /b %CODE%

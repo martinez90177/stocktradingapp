@@ -20,4 +20,8 @@ REM one-minute bars, so every day this misses is a day that can't be recovered
 REM later. It never changes the exit code above.
 echo -- recording futures bars -- >> "logs\run.log"
 "%NODE%" "%HERE%tools\record-futures.mjs" >> "logs\run.log" 2>&1
+
+REM Put the new days on the website. Never changes the exit code above.
+echo -- pushing data to GitHub -- >> "logs\run.log"
+call "%HERE%push-data.cmd" >> "logs\run.log" 2>&1
 exit /b %CODE%
