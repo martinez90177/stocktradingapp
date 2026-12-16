@@ -127,6 +127,23 @@ wH = kind == 0 ? spyH : kind == 1 ? esH : nqH
 wL = kind == 0 ? spyL : kind == 1 ? esL : nqL
 active  = sameDay and hm >= startHM and timeframe.isintraday and (kind != 0 or fresh) and wC > 0
 
+tick = syminfo.mintick
+roundUp(float x) => math.ceil(x / tick) * tick
+roundDn(float x) => math.floor(x / tick) * tick
+
+// Slot i on one side, in chart prices: entry pushed out by the buffer, targets pulled in.
+lvlOf(array<float> lv, int i, bool isUp) =>
+    float out = na
+    if array.size(lv) > i and not na(ratio)
+        conv = array.get(lv, i) * ratio
+        out := i == 0 ? (isUp ? roundUp(conv + buf) : roundDn(conv - buf)) : (isUp ? roundDn(conv - buf) : roundUp(conv + buf))
+    out
+
+// Markers sit off the candle by part of an ATR, on the side price is moving AWAY from: a short's tag goes above
+// the candle (price falls away below it), a long's below. Placed under the candle, a short tag got covered by the
+// next candles falling straight through it.
+markGap = nz(ta.atr(14), high - low) * 0.6
+
 // Watch his instrument itself. Entry = a FINISHED candle closed past the level (a live candle poking through
 // doesn't count, it can still snap back). Target = it touched the target, after the entry.
 checkSide(array<float> lv, array<bool> hits, bool isUp, color c) =>
@@ -144,17 +161,25 @@ checkSide(array<float> lv, array<bool> hits, bool isUp, color c) =>
                 if hit
                     array.set(hits, i, true)
                     txt = i == 0 ? srcName + " closed " + (isUp ? "over " : "under ") + str.tostring(L) : srcName + " hit PT" + str.tostring(i) + " " + str.tostring(L)
-                    tag = i == 0 ? (isUp ? "LONG" : "SHORT") : "PT" + str.tostring(i)
+                    px = str.tostring(lvlOf(lv, i, isUp), format.mintick)
+                    tag = i == 0 ? (isUp ? "▲ LONG " : "▼ SHORT ") + px : "PT" + str.tostring(i) + " ✓ " + px
                     gotEntry := gotEntry or i == 0
-                    tags := tags == "" ? tag : tags + " · " + tag
+                    tags := tags == "" ? tag : tags + "\n" + tag
                     tips := tips == "" ? txt : tips + "\n" + txt
                     alert(txt + "  (" + syminfo.ticker + " " + str.tostring(close, format.mintick) + ")", alert.freq_once_per_bar)
     if tags != ""
-        label.new(bar_index, isUp ? high : low, tags, style=isUp ? label.style_label_down : label.style_label_up, color=color.new(c, gotEntry ? 0 : 35), textcolor=color.white, size=size.tiny, tooltip=tips + "\nat " + str.format_time(time, "HH:mm", TZ) + " ET")
+        // Long: below the candle, pointing up at it. Short: above the candle, pointing down at it.
+        y = isUp ? low - markGap : high + markGap
+        label.new(bar_index, y, tags + "  " + str.format_time(time, "HH:mm", TZ), style=isUp ? label.style_label_up : label.style_label_down, color=gotEntry ? c : color.new(c, 30), textcolor=color.white, size=gotEntry ? size.normal : size.small, tooltip=tips + "\nat " + str.format_time(time, "HH:mm", TZ) + " ET")
+    gotEntry
 
+bool upEntry = false
+bool dnEntry = false
 if active
-    checkSide(ups, upHit, true, upCol)
-    checkSide(dns, dnHit, false, dnCol)
+    upEntry := checkSide(ups, upHit, true, upCol)
+    dnEntry := checkSide(dns, dnHit, false, dnCol)
+// Light up the candle that confirmed an entry, so it's easy to find when you scroll back
+bgcolor(upEntry ? color.new(upCol, 80) : dnEntry ? color.new(dnCol, 80) : na, title="Entry candle")
 
 hitOf(array<bool> h, int i) => array.size(h) > i ? array.get(h, i) : false
 
@@ -166,18 +191,6 @@ if upAt == 0 and hitOf(upHit, 0)
 if dnAt == 0 and hitOf(dnHit, 0)
     dnAt := time
 inSide = upAt > 0 or dnAt > 0 ? 1 : 0   // 0 = neither side confirmed yet (used for the grey zone)
-
-tick = syminfo.mintick
-roundUp(float x) => math.ceil(x / tick) * tick
-roundDn(float x) => math.floor(x / tick) * tick
-
-// Slot i on one side, in chart prices: entry pushed out by the buffer, targets pulled in.
-lvlOf(array<float> lv, int i, bool isUp) =>
-    float out = na
-    if array.size(lv) > i and not na(ratio)
-        conv = array.get(lv, i) * ratio
-        out := i == 0 ? (isUp ? roundUp(conv + buf) : roundDn(conv - buf)) : (isUp ? roundDn(conv - buf) : roundUp(conv + buf))
-    out
 
 // Colours, each side on its own: until his instrument confirms that side, its entry is a bit faint and its targets
 // lighter; once it confirms, the whole side goes solid. The other side is never faded.
@@ -191,8 +204,7 @@ colOf(bool isUp, int i) =>
         out := entryDone ? color.new(c, 10) : color.new(c, 40)
     out
 
-// Shown on today's chart only, 9:00 AM to 5:00 PM ET. Drawn as plots, so they sit in one place
-// (nothing slides up or down as new candles print) and their values show on the price scale.
+// Shown on today's chart only, 9:00 AM to 5:00 PM ET.
 showWin = sameDay and timeframe.isintraday and hm >= 900 and hm < 1700
 var int t0 = 0
 var int t0Day = 0
@@ -203,14 +215,17 @@ if showWin and t0Day != dayKey
 if showWin
     t1 := time   // newest candle that has the lines; after 5 PM it stays on the last one
 
-u0 = showWin ? lvlOf(ups, 0, true) : na
-u1 = showWin ? lvlOf(ups, 1, true) : na
-u2 = showWin ? lvlOf(ups, 2, true) : na
-d0 = showWin ? lvlOf(dns, 0, false) : na
-d1 = showWin ? lvlOf(dns, 1, false) : na
-d2 = showWin ? lvlOf(dns, 2, false) : na
-// Values only (price scale + legend); the lines themselves are drawn full width further down.
-onScale = display.price_scale + display.status_line
+// Values for the price scale only, and only on the newest candle. Plotted on every candle they used to step:
+// before the 9:35 lock they use yesterday's ratio, so the history drew a short line at the old price that then
+// jumped. The lines you see are the flat full-width ones drawn further down.
+lastOnly = showWin and barstate.islast
+u0 = lastOnly ? lvlOf(ups, 0, true) : na
+u1 = lastOnly ? lvlOf(ups, 1, true) : na
+u2 = lastOnly ? lvlOf(ups, 2, true) : na
+d0 = lastOnly ? lvlOf(dns, 0, false) : na
+d1 = lastOnly ? lvlOf(dns, 1, false) : na
+d2 = lastOnly ? lvlOf(dns, 2, false) : na
+onScale = display.price_scale
 plot(u0, "OVER", colOf(true, 0), 2, plot.style_linebr, display=onScale)
 plot(u1, "Long PT1", colOf(true, 1), 1, plot.style_linebr, display=onScale)
 plot(u2, "Long PT2", colOf(true, 2), 1, plot.style_linebr, display=onScale)
