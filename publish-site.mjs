@@ -17,6 +17,7 @@ import { loadJournal } from "./src/journal.ts";
 import { loadRules } from "./src/rules.ts";
 import { renderJournal } from "./src/journalpage.ts";
 import { renderPlan, loadPlanData } from "./src/planpage.ts";
+import { renderMind, loadMindData } from "./src/mindpage.ts";
 import { injectSiteNav } from "./src/sitenav.ts";
 import { injectTradeKit } from "./src/tradekit.ts";
 
@@ -85,6 +86,9 @@ if (hasFutures) {
 
 // Game Plan: posted levels -> stop, size and a yes/no for a funded account.
 await writeFile(join(SITE, "plan.html"), renderPlan(await loadPlanData(HERE), "index.html"), "utf8");
+
+// Mind: plan-exit score, calm mode, hold drill on recorded MNQ mornings, breakeven numbers.
+await writeFile(join(SITE, "mind.html"), renderMind(await loadMindData(HERE), "index.html"), "utf8");
 
 await writeFile(
   join(SITE, "journal.html"),

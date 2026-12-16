@@ -1,25 +1,26 @@
 /**
  * The one navigation bar every page carries, in the same place and the same
- * order: Prep, Stocks, Futures, Plan, Journal. Before it, each page had its own
+ * order: Prep, Stocks, Futures, Plan, Mind, Journal. Before it, each page had its own
  * set of link buttons in its own spot (and the futures page hid its links on
  * anything narrower than 1280px), so on a phone there was no way to tell how
  * to get from one page to another.
  *
  * Desktop: a slim bar across the top, brand on the left, tabs beside it.
- * Phone:   the same five tabs, full width, icon and label, still at the top,
+ * Phone:   the same six tabs, full width, icon and label, still at the top,
  *          so it never collides with the trading controls the practice and
  *          futures pages keep at the bottom of the screen.
  *
  * Everything is prefixed `snav` so it can't collide with the pages' own CSS.
  */
 
-export type NavPage = "prep" | "stocks" | "futures" | "plan" | "journal";
+export type NavPage = "prep" | "stocks" | "futures" | "plan" | "mind" | "journal";
 
 export interface NavHrefs {
   prep: string;
   stocks: string;
   futures: string;
   plan: string;
+  mind: string;
   journal: string;
 }
 
@@ -28,6 +29,7 @@ export const DEFAULT_HREFS: NavHrefs = {
   stocks: "practice.html",
   futures: "futures.html",
   plan: "plan.html",
+  mind: "mind.html",
   journal: "journal.html",
 };
 
@@ -40,6 +42,8 @@ const ICONS: Record<NavPage, string> = {
   futures: `<path d="M3 19h18"/><path d="M4 15l4.5-4.5 3.5 3 7-7"/><path d="M15 6.5h4v4"/>`,
   // a shield with a check: the funded-account game plan
   plan: `<path d="M12 3.2l7 2.6v5.6c0 4.3-2.9 7.6-7 9.4-4.1-1.8-7-5.1-7-9.4V5.8z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>`,
+  // a head in profile with a calm wave: the mental game
+  mind: `<path d="M12 3.5a6.5 6.5 0 0 0-6.5 6.5c0 2.2 1 3.7 2.2 4.9V20.5h6.3v-2.6h1.8a1.5 1.5 0 0 0 1.5-1.5v-2.2l1.6-.6-1.5-3A6.5 6.5 0 0 0 12 3.5z"/><path d="M8.5 10.5c1-1 2-1 3 0s2 1 3 0"/>`,
   // a notebook: the journal
   journal: `<path d="M6 3.5h11.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 6 3.5z"/><path d="M8.5 3.5v17M11.5 8h4.5M11.5 11.5h4.5"/>`,
 };
@@ -49,6 +53,7 @@ const ITEMS: { id: NavPage; label: string; long: string; hint: string }[] = [
   { id: "stocks", label: "Stocks", long: "Stock Practice", hint: "Replay a real stock day and trade it" },
   { id: "futures", label: "Futures", long: "Futures Practice", hint: "Replay NQ / ES futures on a funded-account ruleset" },
   { id: "plan", label: "Plan", long: "Game Plan", hint: "Turn posted levels into a stop, a size and a checklist for your funded account" },
+  { id: "mind", label: "Mind", long: "Mind", hint: "Hold drill, calm mode and your plan-exit score" },
   { id: "journal", label: "Journal", long: "Journal", hint: "Your trades and stats" },
 ];
 
