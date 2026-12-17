@@ -9,7 +9,8 @@
 // Conversion: chart level = his level x (chart price / his instrument's price). The ratio is LOCKED once a day, from the
 // opens of the first candle at or after the lock time (opens never change once a candle starts), so the
 // lines stay still. Before the lock time it uses yesterday's locked ratio. The ratio drifts ~1 MES point a day.
-indicator("SPY levels -> MES (safe)", overlay=true, max_labels_count=200, max_lines_count=50)
+// behind_chart=false: lines and tags draw IN FRONT of the candles, so candles can never cover a tag.
+indicator("SPY levels -> MES (safe)", overlay=true, max_labels_count=200, max_lines_count=50, behind_chart=false)
 
 postTxt   = input.text_area("", "Paste Mamba's SPY post")   // SPY, MES or MNQ numbers all work. Keep this label: TradingView keeps the pasted post under it.
 underTxt  = input.string("", "Under line (if it didn't come through above)", tooltip="Phones often paste only the first line of his post. If the UNDER levels are missing, paste or type his Under line here, e.g. 713.5 --> 712.4 --> 710.71")
@@ -172,7 +173,7 @@ checkSide(array<float> lv, array<bool> hits, bool isUp, color c) =>
         // Long: below the candle, pointing up at it. Short: above the candle, pointing down at it.
         y = isUp ? low - markGap : high + markGap
         // Small on purpose: price and time are in the tooltip (tap the tag) and the prices are on the lines.
-        label.new(bar_index, y, tags, style=isUp ? label.style_label_up : label.style_label_down, color=gotEntry ? c : color.new(c, 45), textcolor=color.white, size=size.small, tooltip=tips + "\nat " + str.format_time(time, "HH:mm", TZ) + " ET")
+        label.new(bar_index, y, tags, style=isUp ? label.style_label_up : label.style_label_down, color=c, textcolor=chart.bg_color, size=size.small, tooltip=tips + "\nat " + str.format_time(time, "HH:mm", TZ) + " ET")
 
 if active
     checkSide(ups, upHit, true, upCol)
@@ -244,8 +245,8 @@ if time >= chart.left_visible_bar_time and time <= chart.right_visible_bar_time
     visHi := na(visHi) ? high : math.max(visHi, high)
     visLo := na(visLo) ? low : math.min(visLo, low)
 
-// One name tag per line, sitting on the line like a price tag. "End of lines" pins them to the right edge of what's on
-// screen, so the lines stay named wherever you scroll. Levels closer together than about one line of text on screen share a
+// One name tag per line, sitting on the line like a price tag. "End of lines" puts them just right of the newest
+// candle, in empty space. Levels closer together than about one line of text on screen share a
 // single name ("PT1 7130 ✓  ·  OVER 7126.75 ✓"), placed on the higher of them, instead of printing over each other.
 drawNames(array<label> lbs, int x, string st) =>
     ps = array.new_float()
@@ -322,9 +323,10 @@ if barstate.islast
         if showZone and inSide == 0 and array.size(ups) > 0 and array.size(dns) > 0 and array.size(lns) >= 4
             zone := linefill.new(array.get(lns, 0), array.get(lns, math.min(array.size(ups), 3)), color.new(color.gray, 90))
     if lblPos != "Off" and not na(ratio) and t0Day == dayKey and sameDay
-        // right edge of the screen, or the newest candle if the screen runs past it
-        xr = math.min(chart.right_visible_bar_time, time)
-        drawNames(lbs, lblPos == "End of lines" ? xr : t0, lblPos == "End of lines" ? label.style_label_right : label.style_label_left)
+        // In the empty space just right of the newest candle, where no candle can cover them. Scroll the chart left
+        // (drag it) to bring that space on screen and every name is there.
+        xr = time + 3 * timeframe.in_seconds() * 1000
+        drawNames(lbs, lblPos == "End of lines" ? xr : t0, label.style_label_left)
     if showPanel
         table.clear(info, 0, 0, 0, 3)
         int r = 0
