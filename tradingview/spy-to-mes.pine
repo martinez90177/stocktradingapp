@@ -148,9 +148,9 @@ markGap = nz(ta.atr(14), high - low) * 0.6
 // doesn't count, it can still snap back). Target = it touched the target, after the entry.
 checkSide(array<float> lv, array<bool> hits, bool isUp, color c) =>
     n = array.size(lv)
-    // Everything that happens on one candle goes into ONE marker ("SHORT · PT1 · PT2"), so markers never pile up
-    // on top of each other (common on 5m+ charts, where the entry and a target land in the same candle).
-    string tags = ""
+    // Everything that happens on one candle goes into ONE marker, in plain words: "LONG + PT1 hit", "PT2 hit",
+    // "PT1 + PT2 hit". Markers never pile up (common on 5m+ charts, where the entry and a target land in one candle).
+    string pts = ""
     string tips = ""
     bool gotEntry = false
     if n > 0
@@ -161,11 +161,13 @@ checkSide(array<float> lv, array<bool> hits, bool isUp, color c) =>
                 if hit
                     array.set(hits, i, true)
                     txt = i == 0 ? srcName + " closed " + (isUp ? "over " : "under ") + str.tostring(L) : srcName + " hit PT" + str.tostring(i) + " " + str.tostring(L)
-                    tag = i == 0 ? (isUp ? "LONG" : "SHORT") : "PT" + str.tostring(i)
-                    gotEntry := gotEntry or i == 0
-                    tags := tags == "" ? tag : tags + " · " + tag
+                    if i == 0
+                        gotEntry := true
+                    else
+                        pts := pts == "" ? "PT" + str.tostring(i) : pts + " + PT" + str.tostring(i)
                     tips := tips == "" ? txt : tips + "\n" + txt
                     alert(txt + "  (" + syminfo.ticker + " " + str.tostring(close, format.mintick) + ")", alert.freq_once_per_bar)
+    tags = gotEntry ? (isUp ? "LONG" : "SHORT") + (pts != "" ? " + " + pts + " hit" : "") : pts != "" ? pts + " hit" : ""
     if tags != ""
         // Long: below the candle, pointing up at it. Short: above the candle, pointing down at it.
         y = isUp ? low - markGap : high + markGap
@@ -242,9 +244,10 @@ if time >= chart.left_visible_bar_time and time <= chart.right_visible_bar_time
     visHi := na(visHi) ? high : math.max(visHi, high)
     visLo := na(visLo) ? low : math.min(visLo, low)
 
-// One name per line, written just above it. Levels closer together than about one line of text on screen share a
-// single name ("PT1 7130 ✓  ·  OVER 7126.75 ✓"), written above the higher of them, instead of printing over each other.
-drawNames(array<label> lbs, int x) =>
+// One name tag per line, sitting on the line like a price tag. "End of lines" pins them to the right edge of what's on
+// screen, so the lines stay named wherever you scroll. Levels closer together than about one line of text on screen share a
+// single name ("PT1 7130 ✓  ·  OVER 7126.75 ✓"), placed on the higher of them, instead of printing over each other.
+drawNames(array<label> lbs, int x, string st) =>
     ps = array.new_float()
     ts = array.new_string()
     cs = array.new_color()
@@ -265,7 +268,7 @@ drawNames(array<label> lbs, int x) =>
         idx = array.sort_indices(ps, order.ascending)
         top = math.max(array.max(ps), nz(visHi, array.max(ps)))
         bot = math.min(array.min(ps), nz(visLo, array.min(ps)))
-        gap = math.max((top - bot) * 0.045, syminfo.mintick * 4)
+        gap = math.max((top - bot) * 0.03, syminfo.mintick * 4)
         float gP = na
         string gT = ""
         color gC = na
@@ -273,12 +276,12 @@ drawNames(array<label> lbs, int x) =>
             k = array.get(idx, j)
             p = array.get(ps, k)
             if not na(gP) and p - gP >= gap
-                array.push(lbs, label.new(x, gP, gT, xloc=xloc.bar_time, style=label.style_label_lower_left, color=color(na), textcolor=gC, size=size.normal))
+                array.push(lbs, label.new(x, gP, gT, xloc=xloc.bar_time, style=st, color=gC, textcolor=chart.bg_color, size=size.small))
                 gT := ""
             gT := gT == "" ? array.get(ts, k) : array.get(ts, k) + "   ·   " + gT
             gP := p
             gC := array.get(cs, k)
-        array.push(lbs, label.new(x, gP, gT, xloc=xloc.bar_time, style=label.style_label_lower_left, color=color(na), textcolor=gC, size=size.normal))
+        array.push(lbs, label.new(x, gP, gT, xloc=xloc.bar_time, style=st, color=gC, textcolor=chart.bg_color, size=size.small))
 
 var array<label> lbs = array.new<label>()
 var array<line> lns = array.new<line>()
@@ -319,7 +322,9 @@ if barstate.islast
         if showZone and inSide == 0 and array.size(ups) > 0 and array.size(dns) > 0 and array.size(lns) >= 4
             zone := linefill.new(array.get(lns, 0), array.get(lns, math.min(array.size(ups), 3)), color.new(color.gray, 90))
     if lblPos != "Off" and not na(ratio) and t0Day == dayKey and sameDay
-        drawNames(lbs, lblPos == "End of lines" ? t1 : t0)
+        // right edge of the screen, or the newest candle if the screen runs past it
+        xr = math.min(chart.right_visible_bar_time, time)
+        drawNames(lbs, lblPos == "End of lines" ? xr : t0, lblPos == "End of lines" ? label.style_label_right : label.style_label_left)
     if showPanel
         table.clear(info, 0, 0, 0, 3)
         int r = 0
@@ -343,8 +348,8 @@ if barstate.islast
                 table.cell(info, 0, r, "Entries count from " + str.tostring(math.floor(startHM / 100)) + ":" + str.format("{0,number,00}", startHM % 100) + " ET", text_color=color.gray, text_size=size.small, text_halign=text.align_left)
                 r += 1
             // one row per side, each on its own
-            table.cell(info, 0, r, sideTxt(ups, upHit, true, upAt), text_color=upAt > 0 ? upCol : color.new(upCol, 35), text_size=size.small, text_halign=text.align_left)
-            table.cell(info, 0, r + 1, sideTxt(dns, dnHit, false, dnAt), text_color=dnAt > 0 ? dnCol : color.new(dnCol, 35), text_size=size.small, text_halign=text.align_left)
+            table.cell(info, 0, r, sideTxt(ups, upHit, true, upAt), text_color=upCol, text_size=size.small, text_halign=text.align_left)
+            table.cell(info, 0, r + 1, sideTxt(dns, dnHit, false, dnAt), text_color=dnCol, text_size=size.small, text_halign=text.align_left)
             r += 2
         if r < 4
             table.cell(info, 0, r, srcName + "→" + syminfo.ticker + " x" + str.tostring(ratio, "#.###") + "  locked " + str.format_time(lockedAt, "MMM d HH:mm", TZ) + "  buffer " + str.tostring(buf), text_color=color.gray, text_size=size.small, text_halign=text.align_left)
