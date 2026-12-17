@@ -22,7 +22,7 @@ lblPos    = input.string("End of lines", "Line names", options=["End of lines", 
 showSpy   = input.bool(false, "Add his SPY number to each name", group="Display")
 showZone  = input.bool(true, "Shade the no-trade zone between OVER and UNDER", group="Display")
 showPanel = input.bool(true, "Status panel", group="Display")
-panelPos  = input.string("Top right", "Panel position", options=["Top right", "Middle right", "Bottom right", "Top left", "Bottom left"], tooltip="On a phone the chart name covers the top; Middle right keeps the panel clear of it.", group="Display")
+panelPos  = input.string("Bottom left", "Panel position", options=["Top right", "Middle right", "Bottom right", "Top left", "Bottom left"], tooltip="On a phone the chart name covers the top; Middle right keeps the panel clear of it.", group="Display")
 upCol     = input.color(#00E5A0, "Over side", group="Display")
 dnCol     = input.color(#FF2E4D, "Under side", group="Display")
 // Added later: kept at the end so settings you already saved keep their place
@@ -161,25 +161,20 @@ checkSide(array<float> lv, array<bool> hits, bool isUp, color c) =>
                 if hit
                     array.set(hits, i, true)
                     txt = i == 0 ? srcName + " closed " + (isUp ? "over " : "under ") + str.tostring(L) : srcName + " hit PT" + str.tostring(i) + " " + str.tostring(L)
-                    px = str.tostring(lvlOf(lv, i, isUp), format.mintick)
-                    tag = i == 0 ? (isUp ? "▲ LONG " : "▼ SHORT ") + px : "PT" + str.tostring(i) + " ✓ " + px
+                    tag = i == 0 ? (isUp ? "LONG" : "SHORT") : "PT" + str.tostring(i)
                     gotEntry := gotEntry or i == 0
-                    tags := tags == "" ? tag : tags + "\n" + tag
+                    tags := tags == "" ? tag : tags + " · " + tag
                     tips := tips == "" ? txt : tips + "\n" + txt
                     alert(txt + "  (" + syminfo.ticker + " " + str.tostring(close, format.mintick) + ")", alert.freq_once_per_bar)
     if tags != ""
         // Long: below the candle, pointing up at it. Short: above the candle, pointing down at it.
         y = isUp ? low - markGap : high + markGap
-        label.new(bar_index, y, tags + "  " + str.format_time(time, "HH:mm", TZ), style=isUp ? label.style_label_up : label.style_label_down, color=gotEntry ? c : color.new(c, 30), textcolor=color.white, size=gotEntry ? size.normal : size.small, tooltip=tips + "\nat " + str.format_time(time, "HH:mm", TZ) + " ET")
-    gotEntry
+        // Small on purpose: price and time are in the tooltip (tap the tag) and the prices are on the lines.
+        label.new(bar_index, y, tags, style=isUp ? label.style_label_up : label.style_label_down, color=gotEntry ? c : color.new(c, 45), textcolor=color.white, size=size.small, tooltip=tips + "\nat " + str.format_time(time, "HH:mm", TZ) + " ET")
 
-bool upEntry = false
-bool dnEntry = false
 if active
-    upEntry := checkSide(ups, upHit, true, upCol)
-    dnEntry := checkSide(dns, dnHit, false, dnCol)
-// Light up the candle that confirmed an entry, so it's easy to find when you scroll back
-bgcolor(upEntry ? color.new(upCol, 80) : dnEntry ? color.new(dnCol, 80) : na, title="Entry candle")
+    checkSide(ups, upHit, true, upCol)
+    checkSide(dns, dnHit, false, dnCol)
 
 hitOf(array<bool> h, int i) => array.size(h) > i ? array.get(h, i) : false
 
@@ -234,23 +229,56 @@ drawSide(array<float> lv, bool isUp, array<line> lns) =>
             if not na(p)
                 array.push(lns, line.new(bar_index - 1, p, bar_index, p, extend=extend.both, color=colOf(isUp, i), width=i == 0 ? 3 : 2, style=line.style_solid))
 
-// Short names: "OVER 6740.25", "▲ PT1 6744  ✓", "UNDER 6728.5", written next to the newest candle.
+// Short names: "OVER 6740.25", "PT1 6744 ✓", "UNDER 6728.5".
 nameOf(array<float> lv, array<bool> hits, bool isUp, int i, float p) =>
     done = hitOf(hits, i)
-    base = i == 0 ? (isUp ? "OVER" : "UNDER") : (isUp ? "▲ PT" : "▼ PT") + str.tostring(i)
-    base + "  " + str.tostring(p, format.mintick) + (done ? "  ✓" : "") + (showSpy ? "   " + srcName + " " + str.tostring(array.get(lv, i)) : "")
+    base = i == 0 ? (isUp ? "OVER" : "UNDER") : "PT" + str.tostring(i)
+    base + " " + str.tostring(p, format.mintick) + (done ? " ✓" : "") + (showSpy ? "   " + srcName + " " + str.tostring(array.get(lv, i)) : "")
 
-labelSide(array<float> lv, array<bool> hits, bool isUp, array<label> lbs) =>
-    n = math.min(array.size(lv), 3)
-    if n > 0
-        for i = 0 to n - 1
-            p = lvlOf(lv, i, isUp)
-            txt = nameOf(lv, hits, isUp, i, p)
-            col = colOf(isUp, i)
-            if lblPos == "End of lines"
-                array.push(lbs, label.new(t1, p, txt, xloc=xloc.bar_time, style=label.style_label_lower_left, color=color(na), textcolor=col, size=size.normal))
-            else
-                array.push(lbs, label.new(t0, p, txt, xloc=xloc.bar_time, style=label.style_label_lower_left, color=color(na), textcolor=col, size=size.normal))
+// The price range on screen, so names that would print on top of each other can be told apart from ones that fit.
+var float visHi = na
+var float visLo = na
+if time >= chart.left_visible_bar_time and time <= chart.right_visible_bar_time
+    visHi := na(visHi) ? high : math.max(visHi, high)
+    visLo := na(visLo) ? low : math.min(visLo, low)
+
+// One name per line, written just above it. Levels closer together than about one line of text on screen share a
+// single name ("PT1 7130 ✓  ·  OVER 7126.75 ✓"), written above the higher of them, instead of printing over each other.
+drawNames(array<label> lbs, int x) =>
+    ps = array.new_float()
+    ts = array.new_string()
+    cs = array.new_color()
+    for k = 0 to 1
+        bool isUp = k == 0
+        array<float> lv = isUp ? ups : dns
+        array<bool> hs = isUp ? upHit : dnHit
+        n = math.min(array.size(lv), 3)
+        if n > 0
+            for i = 0 to n - 1
+                p = lvlOf(lv, i, isUp)
+                if not na(p)
+                    array.push(ps, p)
+                    array.push(ts, nameOf(lv, hs, isUp, i, p))
+                    array.push(cs, colOf(isUp, i))
+    m = array.size(ps)
+    if m > 0
+        idx = array.sort_indices(ps, order.ascending)
+        top = math.max(array.max(ps), nz(visHi, array.max(ps)))
+        bot = math.min(array.min(ps), nz(visLo, array.min(ps)))
+        gap = math.max((top - bot) * 0.045, syminfo.mintick * 4)
+        float gP = na
+        string gT = ""
+        color gC = na
+        for j = 0 to m - 1
+            k = array.get(idx, j)
+            p = array.get(ps, k)
+            if not na(gP) and p - gP >= gap
+                array.push(lbs, label.new(x, gP, gT, xloc=xloc.bar_time, style=label.style_label_lower_left, color=color(na), textcolor=gC, size=size.normal))
+                gT := ""
+            gT := gT == "" ? array.get(ts, k) : array.get(ts, k) + "   ·   " + gT
+            gP := p
+            gC := array.get(cs, k)
+        array.push(lbs, label.new(x, gP, gT, xloc=xloc.bar_time, style=label.style_label_lower_left, color=color(na), textcolor=gC, size=size.normal))
 
 var array<label> lbs = array.new<label>()
 var array<line> lns = array.new<line>()
@@ -291,22 +319,21 @@ if barstate.islast
         if showZone and inSide == 0 and array.size(ups) > 0 and array.size(dns) > 0 and array.size(lns) >= 4
             zone := linefill.new(array.get(lns, 0), array.get(lns, math.min(array.size(ups), 3)), color.new(color.gray, 90))
     if lblPos != "Off" and not na(ratio) and t0Day == dayKey and sameDay
-        labelSide(ups, upHit, true, lbs)
-        labelSide(dns, dnHit, false, lbs)
+        drawNames(lbs, lblPos == "End of lines" ? t1 : t0)
     if showPanel
         table.clear(info, 0, 0, 0, 3)
         int r = 0
         if array.size(dns) == 0 and array.size(ups) == 0
-            table.cell(info, 0, r, "Paste Mamba's post in this indicator's settings (double-tap its name)", text_color=color.orange, text_size=size.normal, text_halign=text.align_left)
+            table.cell(info, 0, r, "Paste Mamba's post in this indicator's settings (double-tap its name)", text_color=color.orange, text_size=size.small, text_halign=text.align_left)
             r += 1
         else if array.size(dns) == 0 or array.size(ups) == 0
-            table.cell(info, 0, r, "No " + (array.size(dns) == 0 ? "UNDER" : "OVER") + " numbers read from your paste" + (array.size(dns) == 0 ? ": put his Under line in the 'Under line' box" : ""), text_color=color.orange, text_size=size.normal, text_halign=text.align_left)
+            table.cell(info, 0, r, "No " + (array.size(dns) == 0 ? "UNDER" : "OVER") + " numbers read from your paste" + (array.size(dns) == 0 ? ": put his Under line in the 'Under line' box" : ""), text_color=color.orange, text_size=size.small, text_halign=text.align_left)
             r += 1
         else if not timeframe.isintraday
-            table.cell(info, 0, r, "Switch to a 1 to 15 minute chart to see his levels", text_color=color.orange, text_size=size.normal, text_halign=text.align_left)
+            table.cell(info, 0, r, "Switch to a 1 to 15 minute chart to see his levels", text_color=color.orange, text_size=size.small, text_halign=text.align_left)
             r += 1
         else if na(ratio)
-            table.cell(info, 0, r, "Waiting for " + srcName + " data", text_color=color.gray, text_size=size.normal, text_halign=text.align_left)
+            table.cell(info, 0, r, "Waiting for " + srcName + " data", text_color=color.gray, text_size=size.small, text_halign=text.align_left)
             r += 1
         else
             if hm < 900
@@ -316,8 +343,8 @@ if barstate.islast
                 table.cell(info, 0, r, "Entries count from " + str.tostring(math.floor(startHM / 100)) + ":" + str.format("{0,number,00}", startHM % 100) + " ET", text_color=color.gray, text_size=size.small, text_halign=text.align_left)
                 r += 1
             // one row per side, each on its own
-            table.cell(info, 0, r, sideTxt(ups, upHit, true, upAt), text_color=upAt > 0 ? upCol : color.new(upCol, 35), text_size=size.normal, text_halign=text.align_left)
-            table.cell(info, 0, r + 1, sideTxt(dns, dnHit, false, dnAt), text_color=dnAt > 0 ? dnCol : color.new(dnCol, 35), text_size=size.normal, text_halign=text.align_left)
+            table.cell(info, 0, r, sideTxt(ups, upHit, true, upAt), text_color=upAt > 0 ? upCol : color.new(upCol, 35), text_size=size.small, text_halign=text.align_left)
+            table.cell(info, 0, r + 1, sideTxt(dns, dnHit, false, dnAt), text_color=dnAt > 0 ? dnCol : color.new(dnCol, 35), text_size=size.small, text_halign=text.align_left)
             r += 2
         if r < 4
             table.cell(info, 0, r, srcName + "→" + syminfo.ticker + " x" + str.tostring(ratio, "#.###") + "  locked " + str.format_time(lockedAt, "MMM d HH:mm", TZ) + "  buffer " + str.tostring(buf), text_color=color.gray, text_size=size.small, text_halign=text.align_left)
