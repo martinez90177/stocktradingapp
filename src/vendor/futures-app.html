@@ -71,6 +71,18 @@ a{color:var(--mute);text-decoration:none} a:hover{color:var(--text)}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 332px;min-height:0}
 #chartCol{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line)}
 #chartWrap{position:relative;flex:1;min-height:200px}
+#chartRow{position:relative;flex:1;display:flex;min-height:0;min-width:0}
+#rail{flex:0 0 46px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:none}
+#rail button{width:36px;height:36px;padding:0;flex:none}
+#rail small{display:none}
+#rail #bClearD{margin-top:6px;color:var(--mute)}
+.kh .kh-ib.rndM{display:none}
+.toolBtn.on{color:var(--accent);background:var(--hover)}
+.tk-m{display:none!important}.tk-d,.tk-m{font-style:normal}
+#lvTrade{display:none}
+#lvlBar.pos .wgrp,#lvlBar.pos .sgrp,#lvlBar.pos .sep,#lvlBar.pos #lvColor,#lvlBar.pos #lvText,#lvlBar.notext #lvText{display:none}
+#lvlBar.pos #lvTrade{display:inline-flex;width:auto;padding:0 12px;font-weight:600;color:#5b8cff}
+#zBack[hidden]{display:none}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
 #legend{position:absolute;left:12px;top:9px;font-size:13px;color:var(--mute);pointer-events:none;line-height:1.55}
 #legend b{color:var(--text);font-weight:400}
@@ -87,7 +99,6 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 332px;min-height:0}
 #sessEnd .se-btns button{width:100%;padding:10px 12px;font-weight:600;border:1px solid var(--line)}
 #sessEnd .se-btns button.pri{background:#2962ff;border-color:#2962ff;color:#fff}
 /* the horizontal-line toolbar: TradingView's floating drawing toolbar */
-.lvlBtn.on{color:var(--accent);background:var(--hover)}
 #lvlBar{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:2px;padding:3px;
   background:var(--raise);border:1px solid var(--line2);border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.45);max-width:calc(100% - 16px)}
 #lvlBar[hidden],#lvPal[hidden]{display:none}
@@ -111,7 +122,18 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 332px;min-height:0}
 #lvPal input[type=color]{width:34px;height:24px;padding:0;border:1px solid var(--line2);background:transparent;cursor:pointer}
 #lvPal input[type=range]{flex:1;height:auto;padding:0;border:0;accent-color:var(--accent)}
 @media (pointer:coarse){#lvlBar button{width:36px;height:36px}#lvPal .grid button{width:22px;height:22px}#lvPal{width:266px}}
-@media (max-width:560px){#lvlBar{top:4px;gap:1px}#lvlBar .wgrp button,#lvlBar .sgrp button{width:26px}#lvlBar .sep{margin:0 2px}#lvText{width:60px;flex:none;padding:4px 6px}}
+@media (max-width:560px){#lvlBar{top:auto;bottom:78px;left:8px;transform:none;gap:1px}#lvlBar .wgrp button,#lvlBar .sgrp button{width:26px}#lvlBar .sep{margin:0 2px}#lvText{width:60px;flex:none;padding:4px 6px}}
+#mbCard{position:absolute;left:12px;bottom:34px;z-index:7;width:min(360px,calc(100% - 24px));background:var(--raise);border:1px solid var(--line);border-left:3px solid #f0b90b;border-radius:8px;padding:12px 14px;box-shadow:0 12px 40px #000a;font-size:13px;line-height:1.45}
+#mbCard[hidden]{display:none}
+@media (max-width:900px){#mbCard{top:40px;bottom:auto}}
+#mbCard h4{margin:0 0 4px;font-size:14px;color:var(--strong)}
+#mbCard p{margin:0 0 8px;color:var(--muted)}
+#mbCard p b{color:var(--text)}
+#mbCard .mb-btns{display:flex;gap:6px}
+#mbCard .mb-btns button{flex:1;padding:9px 6px;font-weight:600;border:1px solid var(--line);border-radius:4px}
+#mbCard .mb-btns button.go{background:#2962ff;border-color:#2962ff;color:#fff}
+#mbCard .mb-foot{margin-top:8px;font-size:12px;color:var(--mute)}
+#bMamba.on{color:#f0b90b}
 #zoomBtns{position:absolute;right:70px;bottom:32px;display:flex;gap:2px;z-index:3;background:var(--raise);border:1px solid var(--line);border-radius:4px;padding:2px;opacity:.9}
 #zoomBtns button{padding:4px 9px;font-size:15px;line-height:1}
 #menu{position:fixed;display:none;z-index:60;background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:4px 0;box-shadow:0 6px 24px rgba(0,0,0,.5);min-width:230px}
@@ -278,6 +300,14 @@ dialog{background:var(--raise);color:var(--text);border:1px solid var(--line);bo
 dialog::backdrop{background:#000000a6}
 dialog h3{margin:0 0 6px;font-size:17px;font-weight:600;color:var(--strong)}
 dialog .note{color:var(--mute);font-size:12px;margin:0 0 12px;line-height:1.5}
+dialog .qs{display:flex;align-items:center;gap:10px;margin:10px 0 4px}
+dialog .qs>span{width:112px;flex:none;color:var(--muted);font-size:13px}
+dialog .qchips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+dialog .qchips button{flex:1;min-width:64px;padding:9px 8px;border:1px solid var(--line);border-radius:4px;font-weight:600}
+dialog .qchips button.on{background:#142852;border-color:#2962ff;color:#82a5ff}
+dialog details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+dialog details.more summary{cursor:pointer;color:var(--muted);font-size:13px}
+@media (max-width:560px){dialog .qs{flex-direction:column;align-items:stretch;gap:6px}dialog .qs>span{width:auto}}
 dialog .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
 dialog .field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mute)}
 dialog .field input,dialog .field select{color:var(--text);font-size:13px}
@@ -319,6 +349,19 @@ dialog .btns button.on:hover{background:var(--accentH)}
      jump-to-latest button stays, bottom left where the oldest bars are. */
   #zoomBtns{right:auto;left:8px;bottom:30px}
   #zoomBtns #zOut,#zoomBtns #zIn{display:none}
+  #zoomBtns #zBack{font-size:13px;gap:6px}
+  /* drawing tools: a labelled grid that drops from the Draw button */
+  #rail{display:none;position:absolute;z-index:20;left:8px;right:8px;top:6px;background:var(--raise);border:1px solid var(--line2);border-radius:8px;
+    padding:8px;box-shadow:0 12px 40px #000a;grid-template-columns:repeat(5,1fr);gap:4px}
+  #rail.open{display:grid}
+  #rail button{width:auto;height:60px;flex-direction:column;gap:5px;white-space:normal}
+  #rail small{display:block;font-size:11px;line-height:1.15;color:var(--text)}
+  #rail #bClearD{margin:0}
+  .rndM{width:50px!important;flex-direction:column;gap:2px!important;color:#5b8cff!important}
+  .rndM small{font-size:10.5px;font-weight:600;line-height:1}
+  .kh .kh-ib.rndM{display:inline-flex}
+  #mStrip{column-gap:10px;padding:5px 8px;flex-wrap:nowrap;justify-content:space-between}
+  #msTgtW,#msChip:not(.bad):not(.good){display:none}
   #zoomBtns button{padding:8px 12px;min-width:40px}
   /* the side panel becomes a bottom sheet */
   aside{position:fixed;left:0;right:0;bottom:0;max-height:78dvh;z-index:40;border-top:1px solid var(--line);border-radius:10px 10px 0 0;background:var(--raise);
@@ -329,6 +372,33 @@ dialog .btns button.on:hover{background:var(--accentH)}
   aside[data-sec=order] .card[data-sec=order],aside[data-sec=ladder] .card[data-sec=ladder],
   aside[data-sec=orders] .card[data-sec=orders],aside[data-sec=trades] .card[data-sec=trades],
   aside[data-sec=account] .card[data-sec=account],aside[data-sec=account] .card[data-sec=info]{display:block!important}
+  /* The order ticket docks under the chart instead of covering it, so the order's own
+     TP / SL lines stay in reach while it is open. */
+  .tk-m{display:inline-flex!important}.tk-d{display:none!important}
+  aside[data-sec=order]{display:none;position:static;transform:none;transition:none;max-height:none;flex:0 0 auto;border-radius:0;box-shadow:none;
+    background:var(--panel);z-index:auto;overflow:visible;padding:0}
+  aside[data-sec=order].open{display:block}
+  aside[data-sec=order] #sheetHead,aside[data-sec=order] .ohead,aside[data-sec=order] .pmode,aside[data-sec=order] .posbox,aside[data-sec=order] .tvsub,
+  aside[data-sec=order] .hint,aside[data-sec=order] .tvrow,aside[data-sec=order] .tvsec,#tvPanel .tvsec+.tf,#tvPanel .swap,#tvPanel .ex .aux{display:none!important}
+  aside[data-sec=order] .card{padding:8px 8px calc(8px + var(--safeB))}
+  #tvPanel{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  #tvPanel .tvq,#tvPanel .tvt,#tvPanel .tvGo,#tvPanel[data-t=market] #tvQtyF,#tvPanel[data-t=stoplimit] #tvQtyF{grid-column:1/-1}
+  #tvPanel .q{padding:6px 12px}
+  #tvPanel .tvt{margin:0;align-items:center}
+  #tvPanel .tvt button{padding:7px 0}
+  #tvPanel .tvt #tkX{flex:0 0 44px;height:36px;font-size:16px;color:var(--text)}
+  #tvPanel .tf,#tvPanel .ex{margin:0;display:flex;align-items:center;border:1px solid var(--line2);border-radius:6px;height:42px;padding-left:10px;min-width:0}
+  #tvPanel .tf:focus-within,#tvPanel .ex:focus-within{border-color:var(--accent)}
+  #tvPanel .tf>label,#tvPanel .exh{margin:0;font-size:12px;flex:none;gap:7px}
+  #tvPanel .tin{border:0;flex:1;min-width:0;padding:0 4px;height:40px}
+  #tvPanel .tin input{font-size:16px;text-align:right;padding-right:4px}
+  #tvPanel #tvPriceF .aux,#tvPanel #tvLmtF .aux{display:none}
+  #tvPanel .tin .qMinus,#tvPanel .tin .qPlus{width:44px;height:40px;font-size:20px;color:var(--text)}
+  #tvPanel #tvQtyF .tin input{text-align:center}
+  #tvPanel:not([data-t=market]) #tvQtyF .aux{display:none}
+  #tvPanel #tvTP .exh>span{color:#22ab94;font-weight:600}#tvPanel #tvSL .exh>span{color:#ffb74d;font-weight:600}
+  #tvPanel .tvGo{margin:0;padding:7px 8px 8px}
+  #app.tkOpen .snav,#app.tkOpen #mStrip,#app.tkOpen #tfRow,#app.tkOpen #mTrade,#app.tkOpen #mNav{display:none!important}
   .metrics>div{background:var(--raise)}
   #ladder td.pc{background:var(--raise)}
   #sheetHead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px;position:sticky;top:0;background:var(--raise);z-index:3}
@@ -339,7 +409,8 @@ dialog .btns button.on:hover{background:var(--accentH)}
   #ladder{max-height:none}
   .tvb{padding:9px 6px 8px}
   dialog .grid{grid-template-columns:1fr}
-  #toast{left:12px;right:12px;max-width:none;bottom:calc(190px + var(--safeB))}
+  #toast{left:12px;right:12px;max-width:none;bottom:auto;top:calc(8px + env(safe-area-inset-top,0px));padding:12px 14px}   /* at the top, so a fill notice never covers Play or the order buttons */
+  #mPos{gap:7px;padding:7px 8px}#mPos .at{display:none}#mPos button{height:36px;padding:0 8px}
 }
 @media (max-width:900px){#chartWrap{min-height:120px}}
 /* phone on its side: give the chart every pixel the controls can spare */
@@ -348,6 +419,8 @@ dialog .btns button.on:hover{background:var(--accentH)}
   .kh{min-height:40px}
   #legend{display:none}
   aside{max-height:88dvh}
+  main{flex-direction:row}
+  aside[data-sec=order].open{flex:0 0 330px;overflow:auto;border-left:1px solid var(--line)}
 }
 @media (min-width:901px){
   #sheetHead{display:none}
@@ -365,6 +438,16 @@ dialog .btns button.on:hover{background:var(--accentH)}
   <symbol id="i-sound" viewBox="0 0 18 18"><path d="M3 7h2.6L9 4.2v9.6L5.6 11H3z" fill="currentColor"/><path d="M11.5 6.5a3.6 3.6 0 0 1 0 5M13.3 4.6a6.2 6.2 0 0 1 0 8.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
   <symbol id="i-mute" viewBox="0 0 18 18"><path d="M3 7h2.6L9 4.2v9.6L5.6 11H3z" fill="currentColor"/><path d="M11.6 7l3.8 4M15.4 7l-3.8 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
   <symbol id="i-gear" viewBox="0 0 18 18"><path d="M3 5h7M13 5h2M3 13h2M8 13h7M3 9h3M9 9h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="11.5" cy="5" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="6.5" cy="13" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="7.5" cy="9" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 18 18"><path d="M3 15l.8-3.2L12 3.6a1.4 1.4 0 0 1 2 0l.4.4a1.4 1.4 0 0 1 0 2L6.2 14.2z M10.6 5l2.4 2.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 18 18"><path d="M9 2v5M9 11v5M2 9h5M11 9h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 18 18"><path d="M4.6 13.4l8.8-8.8" stroke="currentColor" stroke-width="1.4"/><circle cx="3.6" cy="14.4" r="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="14.4" cy="3.6" r="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  <symbol id="i-fib" viewBox="0 0 18 18"><path d="M2 3.5h14M2 7.2h14M2 10.8h14M2 14.5h14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="4" cy="14.5" r="1.6" fill="var(--bg)" stroke="currentColor" stroke-width="1.2"/><circle cx="14" cy="3.5" r="1.6" fill="var(--bg)" stroke="currentColor" stroke-width="1.2"/></symbol>
+  <symbol id="i-rect" viewBox="0 0 18 18"><rect x="3" y="4.5" width="12" height="9" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="3" cy="13.5" r="1.5" fill="var(--bg)" stroke="currentColor" stroke-width="1.2"/><circle cx="15" cy="4.5" r="1.5" fill="var(--bg)" stroke="currentColor" stroke-width="1.2"/></symbol>
+  <symbol id="i-long" viewBox="0 0 18 18"><rect x="2.5" y="2.5" width="13" height="8" fill="#08998155" stroke="#22ab94" stroke-width="1.2"/><rect x="2.5" y="10.5" width="13" height="5" fill="#f2364555" stroke="#f7525f" stroke-width="1.2"/></symbol>
+  <symbol id="i-short" viewBox="0 0 18 18"><rect x="2.5" y="2.5" width="13" height="5" fill="#f2364555" stroke="#f7525f" stroke-width="1.2"/><rect x="2.5" y="7.5" width="13" height="8" fill="#08998155" stroke="#22ab94" stroke-width="1.2"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 18 18"><path d="M2.4 12.2l9.8-9.8 3.4 3.4-9.8 9.8zM5 9.6l1.6 1.6M7.4 7.2l1.6 1.6M9.8 4.8l1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 18 18"><circle cx="7.8" cy="7.8" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11.6 11.6l4 4M5.6 7.8H10M7.8 5.6V10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-zoomout" viewBox="0 0 18 18"><circle cx="7.8" cy="7.8" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11.6 11.6l4 4M5.6 7.8H10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
   <symbol id="i-hline" viewBox="0 0 18 18"><path d="M1.5 9h15" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="9" cy="9" r="2.2" fill="var(--bg)" stroke="currentColor" stroke-width="1.4"/></symbol>
   <symbol id="i-trash" viewBox="0 0 18 18"><path d="M3.5 5h11M7 5V3.5h4V5M5 5l.8 9.5h6.4L13 5M7.6 7.5v4.5M10.4 7.5v4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-help" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 7.1a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="9" cy="12.6" r=".9" fill="currentColor"/></symbol>
@@ -380,7 +463,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
   </div>
   <div class="grp kh-desk" id="slotDay">
     <select id="selDate" title="Session to replay"></select>
-    <button id="btnRandom" title="Pick a random recorded day"><svg class="i"><use href="#i-shuffle"/></svg><span class="rl">Surprise me: random day</span></button>
+    <button id="btnRandom" title="A random recorded day, with the date hidden"><svg class="i"><use href="#i-shuffle"/></svg><span class="rl">Random day, date hidden</span></button>
     <select id="selStart" title="Where in the day the replay starts (New York time)">
       <option value="18:00" data-ev="Globex open">6:00 PM (Globex open)</option>
       <option value="19:00" data-ev="Tokyo open">7:00 PM (Tokyo open)</option>
@@ -392,28 +475,32 @@ dialog .btns button.on:hover{background:var(--accentH)}
   </div>
   <span class="kh-px" id="hPx"></span><span class="kh-chg" id="hChg"></span>
   <div class="kh-clk" id="clock"></div>
-  <button class="kh-ib wide helpBtn" title="How this page works"><svg class="i"><use href="#i-help"/></svg><span>How it works</span></button>
+  <button class="kh-ib rndM mobile" id="mRandom" title="Load a random day with the date hidden"><svg class="i"><use href="#i-shuffle"/></svg><small>Random</small></button>
+  <button class="kh-ib wide helpBtn desk" title="How this page works"><svg class="i"><use href="#i-help"/></svg><span>How it works</span></button>
   <button class="kh-ib sndBtn kh-desk" title="Spoken &quot;Order filled&quot; on every fill"><svg class="i"><use href="#i-sound"/></svg></button>
-  <button class="kh-ib wide setBtn" title="Account rules and costs"><svg class="i"><use href="#i-gear"/></svg><span>Rules</span></button>
+  <button class="kh-ib wide setBtn desk" title="Account rules and costs"><svg class="i"><use href="#i-gear"/></svg><span>Rules</span></button>
 </div>
 <div class="ka" id="mStrip">
-  <span>Balance <b id="msBal"></b></span><span>Open P&amp;L <b id="msOpen"></b></span><span>Drawdown left <b id="msCush"></b></span><span id="msDayW">Day left <b id="msDay"></b></span><span id="msTgtW">Target <b id="msTgt"></b></span><span id="msChip" class="ka-chip ka-end">ACTIVE</span>
+  <span>Balance <b id="msBal"></b></span><span>Open P&amp;L <b id="msOpen"></b></span><span>Drawdown<i class="desk" style="font-style:normal"> left</i> <b id="msCush"></b></span><span id="msDayW">Day left <b id="msDay"></b></span><span id="msTgtW">Target <b id="msTgt"></b></span><span id="msChip" class="ka-chip ka-end">ACTIVE</span>
 </div>
 <div id="tfRow">
-  <button class="lvlBtn ind" title="Horizontal line: tap the chart to place it" aria-label="Horizontal line"><svg class="i"><use href="#i-hline"/></svg></button>
-  <span class="vsep"></span>
+  <button id="bDraw" class="ind mobile" title="Drawing tools"><svg class="i"><use href="#i-pencil"/></svg>Draw</button>
+  <button id="bZoomA" class="ind mobile toolBtn" data-tool="zoom" title="Zoom in: drag a box over an area"><svg class="i"><use href="#i-zoom"/></svg></button>
+  <span class="vsep mobile"></span>
   <div class="tfbar" id="tfbarM"></div>
   <span class="vsep"></span>
-  <button class="indVwap ind">VWAP</button><button class="indEma ind">EMA</button>
+  <button class="ind" id="bMamba" hidden title="Mamba's posted MNQ levels on the days he posted them, with a drill that pauses at each decision">Mamba</button><button class="indVwap ind">VWAP</button><button class="indEma ind">EMA</button>
 </div>
 <main>
   <div id="chartCol">
+    <div id="chartRow">
+    <div id="rail"><button class="toolBtn on" data-tool="cross" title="Cross: pan the chart and read candles (Esc)" aria-label="Cross"><svg class="i"><use href="#i-cross"/></svg><small>Cross</small></button><button class="toolBtn" data-tool="trend" title="Trend line: drag, or click two points" aria-label="Trend line"><svg class="i"><use href="#i-trend"/></svg><small>Trend line</small></button><button class="toolBtn" data-tool="hline" title="Horizontal line (Alt+H)" aria-label="Horizontal line"><svg class="i"><use href="#i-hline"/></svg><small>Horizontal line</small></button><button class="toolBtn" data-tool="fib" title="Fib retracement: drag from the start of a move to its end" aria-label="Fib retracement"><svg class="i"><use href="#i-fib"/></svg><small>Fib retracement</small></button><button class="toolBtn" data-tool="rect" title="Rectangle: drag to mark a zone" aria-label="Rectangle"><svg class="i"><use href="#i-rect"/></svg><small>Rectangle</small></button><button class="toolBtn" data-tool="long" title="Long position: click your entry, then drag the target, stop and width" aria-label="Long position"><svg class="i"><use href="#i-long"/></svg><small>Long position</small></button><button class="toolBtn" data-tool="short" title="Short position: click your entry, then drag the target, stop and width" aria-label="Short position"><svg class="i"><use href="#i-short"/></svg><small>Short position</small></button><button class="toolBtn" data-tool="ruler" title="Measure: drag to see points, ticks, dollars and time" aria-label="Measure"><svg class="i"><use href="#i-ruler"/></svg><small>Measure</small></button><button class="toolBtn" data-tool="zoom" title="Zoom in: drag a box over an area" aria-label="Zoom in"><svg class="i"><use href="#i-zoom"/></svg><small>Zoom in</small></button><button id="bClearD" title="Remove every drawing on this contract" aria-label="Remove drawings"><svg class="i"><use href="#i-trash"/></svg><small>Remove all</small></button></div>
     <div id="chartWrap">
       <canvas id="cv"></canvas>
       <div id="legend"></div>
       <div id="banner"></div>
       <div id="sessEnd" hidden><h4 id="seT"></h4><p id="seB"></p><div class="se-btns"><button class="pri" id="seGo"></button><button id="seStay">Stay on this day</button></div></div>
-      <div id="zoomBtns"><button id="zOut" title="Zoom out">−</button><button id="zIn" title="Zoom in">+</button><button id="zLive" title="Jump to the latest candle and auto-fit the price scale (or double-click / double-tap the chart)"><svg class="i"><use href="#i-latest"/></svg></button></div>
+      <div id="zoomBtns"><button id="zBack" hidden title="Back to the view before the zoom"><svg class="i"><use href="#i-zoomout"/></svg>Zoom out</button><button id="zOut" title="Zoom out">−</button><button id="zIn" title="Zoom in">+</button><button id="zLive" title="Jump to the latest candle and auto-fit the price scale (or double-click / double-tap the chart)"><svg class="i"><use href="#i-latest"/></svg></button></div>
       <div id="loading">Loading real futures bars…</div>
       <div id="lvlBar" hidden>
         <button id="lvColor" title="Line colour"><span class="sw"></span></button>
@@ -423,9 +510,12 @@ dialog .btns button.on:hover{background:var(--accentH)}
         <span class="sgrp"><button data-s="0" title="Solid"><i class="st0"></i></button><button data-s="1" title="Dashed"><i class="st1"></i></button><button data-s="2" title="Dotted"><i class="st2"></i></button></span>
         <span class="sep"></span>
         <input id="lvText" type="text" maxlength="24" placeholder="Text" title="A label on the line">
+        <button id="lvTrade" title="Put this entry, target and stop into an order">Create order</button>
         <button id="lvDel" title="Remove line (Delete)"><svg class="i"><use href="#i-trash"/></svg></button>
       </div>
       <div id="lvPal" hidden></div>
+      <div id="mbCard" hidden></div>
+    </div>
     </div>
     <div id="playbar" class="rb">
       <button id="bRestart" class="rb-ic" title="Restart this session from the start time"><svg class="i"><use href="#i-restart"/></svg></button>
@@ -457,18 +547,18 @@ dialog .btns button.on:hover{background:var(--accentH)}
           <span class="spr" id="tvSpr" title="Spread. The replay has trade prints, not quotes: you fill at the last price plus your slippage setting, and that is what these two prices show."></span>
           <button class="q buy" data-side="1"><span>Buy</span><b id="tvAsk"></b></button>
         </div>
-        <div class="utabs tvt" id="tvType"><button data-t="market">Market</button><button data-t="limit">Limit</button><button data-t="stop">Stop</button><button data-t="stoplimit">Stop Limit</button></div>
+        <div class="utabs tvt" id="tvType"><button data-t="market">Market</button><button data-t="limit">Limit</button><button data-t="stop">Stop</button><button data-t="stoplimit">Stop Limit</button><button id="tkX" class="tk-m" title="Close the ticket" aria-label="Close">✕</button></div>
         <div class="tf" id="tvPriceF"><label id="tvPriceL">Price</label>
           <div class="tin"><input id="tvPrice" inputmode="decimal" autocomplete="off"><button class="swap" id="tvPriceSw" title="Type a price, or ticks away from the bid / ask">⇄</button><span class="aux" id="tvPriceAux"></span></div></div>
         <div class="tf" id="tvLmtF"><label>Limit price</label>
           <div class="tin"><input id="tvLmt" inputmode="decimal" autocomplete="off"><span class="aux" id="tvLmtAux"></span></div></div>
-        <div class="tf"><label>Units</label>
-          <div class="tin"><input id="tvQty" inputmode="decimal" autocomplete="off"><button class="swap" id="tvQtySw" title="Type contracts, or the dollars you are willing to risk to the stop">⇄</button><span class="aux" id="tvQtyAux"></span></div></div>
+        <div class="tf" id="tvQtyF"><label>Units</label>
+          <div class="tin"><button class="qMinus tk-m" aria-label="One fewer">−</button><input id="tvQty" inputmode="decimal" autocomplete="off"><button class="swap" id="tvQtySw" title="Type contracts, or the dollars you are willing to risk to the stop">⇄</button><button class="qPlus tk-m" aria-label="One more">+</button><span class="aux" id="tvQtyAux"></span></div></div>
         <div class="tvrow"><span>Tick value</span><b id="tvTickV"></b></div>
         <div class="tvsec">Exits</div>
-        <div class="ex" id="tvTP"><div class="exh"><span>Take profit price</span><label class="tsw"><input type="checkbox" id="tvTpOn"><i></i></label></div>
+        <div class="ex" id="tvTP"><div class="exh"><span><i class="tk-d">Take profit price</i><i class="tk-m">TP</i></span><label class="tsw"><input type="checkbox" id="tvTpOn"><i></i></label></div>
           <div class="tin"><input id="tvTpIn" inputmode="decimal" autocomplete="off"><button class="swap" data-ex="tp" title="Type the price, or the distance">⇄</button><button class="aux unit" data-ex="tp" id="tvTpAux" title="Ticks or dollars"></button></div></div>
-        <div class="ex" id="tvSL"><div class="exh"><span>Stop loss price</span><label class="tsw"><input type="checkbox" id="tvSlOn"><i></i></label></div>
+        <div class="ex" id="tvSL"><div class="exh"><span><i class="tk-d">Stop loss price</i><i class="tk-m">SL</i></span><label class="tsw"><input type="checkbox" id="tvSlOn"><i></i></label></div>
           <div class="tin"><input id="tvSlIn" inputmode="decimal" autocomplete="off"><button class="swap" data-ex="sl" title="Type the price, or the distance">⇄</button><button class="aux unit" data-ex="sl" id="tvSlAux" title="Ticks or dollars"></button></div></div>
         <div class="tvrow" id="tvRR"><span>Risk / Reward</span><b id="tvRRv"></b></div>
         <div class="tvsec">Extra settings</div>
@@ -511,7 +601,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
         <button id="bRev" title="Reverse the position">Reverse</button>
         <button id="bCancel" title="Cancel every working order (C)">Cancel All</button>
       </div>
-      <p class="hint">On the chart, drag <b>TP</b> or <b>SL</b> off the position line to place them, drag any order line to move it. Right-click, or long-press on a phone, to place an order at a price.</p>
+      <p class="hint">On the chart, drag <b>TP</b> or <b>SL</b> off the order or position label to place them, and drag any order line to move it. Right-click, or the <b>+</b> on the price scale, places an order at a price.</p>
     </div>
 
     <div class="card" data-sec="ladder" id="ladderCard">
@@ -555,9 +645,8 @@ dialog .btns button.on:hover{background:var(--accentH)}
 <div id="mPos" class="qp"></div>
 <div id="mTrade" class="qb">
   <div class="qb-q"><button class="qMinus" aria-label="One fewer contract">−</button><input class="qtyIn" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Contracts"><button class="qPlus" aria-label="One more contract">+</button></div>
-  <button class="qb-go sell tvb" data-side="-1"><small class="pxSell"></small><span class="lblSell">Sell Mkt</span></button>
-  <button class="qb-go buy tvb" data-side="1"><small class="pxBuy"></small><span class="lblBuy">Buy Mkt</span></button>
-  <button class="qb-x" id="mBr" title="Take-profit and stop-loss settings"></button>
+  <button class="qb-go sell tvb" data-side="-1"><small class="qBid"></small><span>Sell</span></button>
+  <button class="qb-go buy tvb" data-side="1"><small class="qAsk"></small><span>Buy</span></button>
 </div>
 <nav id="mNav" class="mobile bt">
   <button data-sec="order"><svg class="i" viewBox="0 0 18 18"><rect x="3" y="2.5" width="12" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 6.5h6M6 9.5h6M6 12.5h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Trade</button><button data-sec="ladder"><svg class="i" viewBox="0 0 18 18"><path d="M3 4h12M3 7.3h12M3 10.6h12M3 14h12M9 2.5v13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>DOM</button><button data-sec="orders"><svg class="i" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M9 5.5V9l2.5 1.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Orders</button><button data-sec="trades"><svg class="i" viewBox="0 0 18 18"><path d="M3 4.5h12M3 9h12M3 13.5h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>History</button><button data-sec="account"><svg class="i" viewBox="0 0 18 18"><circle cx="9" cy="6.5" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3.5 15.5c.8-2.8 3-4.2 5.5-4.2s4.7 1.4 5.5 4.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Account</button>
@@ -580,9 +669,9 @@ dialog .btns button.on:hover{background:var(--accentH)}
   <h3>How futures practice works</h3>
   <p class="kd-note">A real trading day, replayed. Nothing is live and no money is involved.</p>
   <ol>
-    <li><b>Pick a contract and a day.</b> <span id="introPick"></span> MNQ is the small one: each tick is $0.50. NQ is ten times that.</li>
+    <li><b>Pick a contract and a day.</b> <span id="introPick"></span> <b>Random</b> loads a day with its date hidden. MNQ is the small one: each tick is $0.50.</li>
     <li><b>Press <span class="k blue">&#9654; Play</span>.</b> The recorded day replays from your start time. <b>Next bar</b> beside it moves one candle at a time instead. Futures trade nearly around the clock: at the 5 PM close you can carry on into the 6 PM evening session.</li>
-    <li><b>Tap <span class="k red">Sell</span> or <span class="k blue">Buy</span>.</b> A take-profit and a stop-loss are attached for you; drag their lines on the chart to move them.</li>
+    <li><b>Tap <span class="k red">Sell</span> or <span class="k blue">Buy</span>.</b> The order appears on the chart first, as on TradingView. Drag <b>TP</b> and <b>SL</b> off its label to set your target and stop, then press the big button to send it.</li>
     <li><b>Stay inside the account rules.</b> It's scored like a funded-account evaluation: reach the profit target without losing more than the trailing drawdown.</li>
   </ol>
   <div class="kd-btns"><button id="introRules">See the rules</button><button class="pri" id="introGo">Start practicing</button></div>
@@ -591,7 +680,13 @@ dialog .btns button.on:hover{background:var(--accentH)}
 <dialog id="mdl"><div class="ic" id="mdlIc"></div><h3 id="mdlT"></h3><div class="note" id="mdlB"></div><div class="btns" id="mdlBtns"></div></dialog>
 
 <dialog id="dlg">
-  <h3>Account rules &amp; costs</h3>
+  <h3>Account</h3>
+  <div class="qs"><span>Size</span><div class="qchips" id="qSize"><button data-v="25">25K</button><button data-v="50">50K</button></div></div>
+  <div class="qs"><span>Drawdown</span><div class="qchips" id="qTrail"><button data-v="i">Trails live</button><button data-v="e">End of day</button></div></div>
+  <p class="note" id="sAcctNote"></p>
+  <div class="qs"><span>Daily loss limit</span><div class="qchips" id="qDaily"><button data-v="0">Off</button><button data-v="250">$250</button><button data-v="500">$500</button><button data-v="1000">$1,000</button></div></div>
+  <p class="note" style="margin:4px 0 0">Your own guard rail: warnings at 50%, 75% and 90%, never a lock-out.</p>
+  <details class="more"><summary>More settings: custom numbers, costs</summary>
   <label class="field" style="margin:8px 0 4px">Account type
     <select id="sAcct">
       <option value="i25">Apex 25K · Intraday trailing</option>
@@ -601,7 +696,6 @@ dialog .btns button.on:hover{background:var(--accentH)}
       <option value="custom">Custom</option>
     </select>
   </label>
-  <p class="note" id="sAcctNote"></p>
   <div class="grid">
     <label class="field">Drawdown trails<select id="sTrail"><option value="intraday">Intraday (live equity)</option><option value="eod">End of day (closing balance)</option></select></label>
     <label class="field">Starting balance<input id="sStart" type="number" step="100"></label>
@@ -612,12 +706,10 @@ dialog .btns button.on:hover{background:var(--accentH)}
     <label class="field">Slippage on market &amp; stops (ticks)<input id="sSlip" type="number" step="1" min="0"></label>
     <label class="field">Commission per side, mini NQ / ES ($)<input id="sCommMini" type="number" step="0.01"></label>
     <label class="field">Commission per side, micro MNQ / MES ($)<input id="sCommMicro" type="number" step="0.01"></label>
+    <label class="field">Daily loss limit, exact ($, 0 = off)<input id="sDaily" type="number" step="50" min="0" placeholder="e.g. 500"></label>
   </div>
   <label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="sFlat"> Flatten automatically at 4:59 PM ET</label>
-  <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-    <label class="field">Your daily loss limit ($, 0 = off)<input id="sDaily" type="number" step="50" min="0" placeholder="e.g. 500"></label>
-    <p class="note" style="margin:6px 0 0">Your own guard rail, available on every account type and kept when you switch. You get warnings at 50%, 75% and 90% and a heads-up when you reach it, but you're never locked out: practice needs repetition.</p>
-  </div>
+  </details>
   <div class="btns"><button id="dCancel">Cancel</button><button class="on" id="dSave">Save</button></div>
 </dialog>
 
@@ -698,9 +790,10 @@ const hhmm=t=>{const s=secOfDay(t);return p2(Math.floor(s/3600))+':'+p2(Math.flo
 const shortDate=t=>new Date(etLocal(t)*1000).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'});
 /* The crosshair's time-axis stamp, as TradingView writes it: "Thu 12 Nov '26  09:35". */
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const tvStamp=(t,withTime)=>{const d=new Date(etLocal(t)*1000);
+const tvStamp=(t,withTime)=>{if(BLIND)return withTime?hhmm(t):'hidden';const d=new Date(etLocal(t)*1000);
   return WD[d.getUTCDay()]+' '+d.getUTCDate()+' '+MO[d.getUTCMonth()]+" '"+String(d.getUTCFullYear()).slice(2)+(withTime?'  '+hhmm(t):'')};
-const calDate=t=>new Date(etLocal(t)*1000).toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
+const calDateOf=t=>new Date(etLocal(t)*1000).toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
+const calDate=t=>BLIND?'Date hidden':calDateOf(t);
 const longDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric',year:'numeric'});
 
 /* ---------- candles ---------- */
@@ -732,9 +825,14 @@ let PAL=[];                         // price alerts for this session
 /* Horizontal lines the trader draws: kept per contract, across sessions, the way
  * TradingView keeps drawings on a symbol. {id,price,color,width,style,text} */
 const LVLS=store.get('ppfut.lvl',{});
-let selLvl=null,placeLvl=false;
+let selLvl=null,TOOL='cross';        // selLvl: the selected line or drawing
+/* The other drawings, per contract like the lines. Points are {t,p}: a bar's time and a price. */
+const DRAWS=store.get('ppfut.draw',{});
+const curDraws=()=>D?(DRAWS[D.sym]||(DRAWS[D.sym]=[])):[];
+let PEND=null,MEAS=null,ZOOMS=[];     // a two-point drawing waiting for its second point; the ruler; views to zoom back out to
+let BLIND=null;                       // the date being replayed while it is hidden
 const curLvls=()=>D?(LVLS[D.sym]||(LVLS[D.sym]=[])):[];
-const saveLvls=()=>store.set('ppfut.lvl',LVLS);
+const saveLvls=()=>{store.set('ppfut.lvl',LVLS);store.set('ppfut.draw',DRAWS)};
 const LVL_DASH=[[],[6,4],[1.5,3]];
 let lastLvlStyle=store.get('ppfut.lvlStyle',{color:'#2962ff',width:1,style:0});
 let OID=1;
@@ -749,6 +847,7 @@ const TK={type:'market',qty:1,tpOn:true,slOn:true,tpT:80,slT:40,price:null,
   // TradingView panel: the chosen side, a stop-limit's limit price, time in force, and how each field is typed
   side:1,lmt:null,tif:'day',pxSwap:false,qtySwap:false,exSwap:{tp:false,sl:false},exUnit:{tp:'ticks',sl:'ticks'},
   mode:store.get('ppfut.pmode','tv')};
+const tvOn=()=>TK.mode==='tv'||isPhone();       // a phone always gets the TradingView ticket
 let pvHidden=false,pvHover=null;    // the TradingView preview on the chart: dismissed with its ✕; which exit is hovered
 const tkSaved=store.get('ppfut.ticket',{});
 
@@ -815,7 +914,7 @@ async function loadManifest(){
 }
 function fillDates(){
   const sym=$('selSym').value,ds=MAN.symbols[sym].dates;
-  $('selDate').innerHTML=ds.slice().reverse().map(d=>`<option value="${d.date}">${longDate(d.date).replace(/, \d{4}$/,'')}</option>`).join('');
+  $('selDate').innerHTML='<option value="blind">Random day (date hidden)</option>'+ds.slice().reverse().map(d=>`<option value="${d.date}">${longDate(d.date).replace(/, \d{4}$/,'')}${mbDay(sym,d.date)?' · Mamba':''}</option>`).join('');
 }
 let histCache={};
 async function ensureCtx(sym){
@@ -833,9 +932,9 @@ async function loadSession(sym,date,startKey,carry){
   carry=!!(carry&&D&&D.sym===sym);
   if(D&&!carry&&(P.q!==0||ORD.length))flattenNow('Session changed');
   if(D)closeDay();                     // leaving a day closes it (moves an EOD floor)
-  $('loading').style.display='flex';$('loading').textContent='Loading '+sym+' '+date+'…';
+  $('loading').style.display='flex';$('loading').textContent='Loading '+sym+(BLIND?', a random day':' '+date)+'…';
   const dates=MAN.symbols[sym].dates.map(d=>d.date),ix=dates.indexOf(date);
-  if(ix<0){toast('No recorded data for that day');return}
+  if(ix<0){$('loading').style.display='none';toast('No recorded data for that day');return}
   const take=dates.slice(Math.max(0,ix-3),ix+1);
   const days=await Promise.all(take.map(d=>getJson(`futures/${sym}/${d}.json`)));
   let bars=[];for(const d of days)bars=bars.concat(d.bars);
@@ -860,21 +959,22 @@ async function loadSession(sym,date,startKey,carry){
   if(symChanged)loadTicketFor(sym);
   playing=false;updatePlayBtn();
   $('loading').style.display='none';
-  PAL=[];selLvl=null;placeLvl=false;if($('lvlBar'))$('lvlBar').hidden=true;
+  PAL=[];selLvl=null;PEND=MEAS=null;ZOOMS=[];$('zBack').hidden=true;setTool('cross');if($('lvlBar'))$('lvlBar').hidden=true;
   // warnings already given for this account aren't repeated just because a new day loaded
   ALERT.day=0;ALERT.dd=levelOf(Math.max(0,1-(ACC.balance-floorAmt())/SET.dd));
   banner(ACC.status==='breached'?'Account failed. Start a new attempt to keep trading.':'', 'bad');
   if(ACC.status==='breached')setTimeout(()=>showFailed(floorAmt()),300);
+  mbSetup();
   dirtyAll();
   ensureCtx(sym);
 }
 function loadTicketFor(sym){
   const s=tkSaved[sym]||{};
   TK.tpT=s.tpT||INSTR[sym].tp;TK.slT=s.slT||INSTR[sym].sl;
-  TK.tpOn=s.tpOn!==undefined?s.tpOn:true;TK.slOn=s.slOn!==undefined?s.slOn:true;
+  TK.tpOn=s.v===2?s.tpOn:false;TK.slOn=s.v===2?s.slOn:false;      // exits are dragged out, as on TradingView; from then on the ticket remembers
   TK.price=null;syncTicketInputs();
 }
-function saveTicket(){if(!D)return;tkSaved[D.sym]={tpT:TK.tpT,slT:TK.slT,tpOn:TK.tpOn,slOn:TK.slOn};store.set('ppfut.ticket',tkSaved)}
+function saveTicket(){if(!D)return;tkSaved[D.sym]={tpT:TK.tpT,slT:TK.slT,tpOn:TK.tpOn,slOn:TK.slOn,v:2};store.set('ppfut.ticket',tkSaved)}
 
 /* ====================================================================
  * Trading engine
@@ -1037,7 +1137,7 @@ function stepOnce(){
       if($('pauseFill').checked){playing=false;updatePlayBtn()}
     }
   }
-  if(R.si>=R.path.length){R.bi++;R.si=0}
+  if(R.si>=R.path.length){R.bi++;R.si=0;mbTick()}
   rules(barT);
   if(R.bi>=D.bars.length&&!P.q)closeDay();
   if(R.bi>=D.bars.length&&!playing)setTimeout(showSessEnd,0);
@@ -1240,12 +1340,17 @@ function tvPlace(){
   if(!D)return;
   if(TK.type!=='market'&&!(TK.price>0)){toast('Enter a price for the '+(TK.type==='stoplimit'?'stop limit':TK.type)+' order');return}
   const ok=submit(TK.side,TK.type,TK.price,TK.qty,ticketBr(),TK.lmt,TK.tif);
-  if(ok){pvHidden=true;pvHover=null;dirty.chart=true}   // the order's own lines take over; touching the panel brings the preview back
+  if(ok){pvHidden=true;pvHover=null;dirty.chart=true;if(isPhone())closeSheet()}   // the order's own lines take over; touching the panel brings the preview back
   if(ok&&TK.type!=='market')
     toast((TK.side>0?'Buy ':'Sell ')+TK.qty+' '+D.sym+' '+({limit:'limit',stop:'stop',stoplimit:'stop limit'})[TK.type]+' @ '+fx(TK.price)+' working');
 }
 /** A preview line dragged on the chart. Dragging the entry turns a market order into a limit or a stop,
  *  whichever that side of the price needs, as TradingView does. */
+/** Where a tapped (not dragged) TP / SL pill goes: the ticket's distance, always on the valid side of the price. */
+function protectAt(tag){
+  const s=Math.sign(P.q),tk=I().tick,far=(a,b)=>s>0?Math.max(a,b):Math.min(a,b),near=(a,b)=>s>0?Math.min(a,b):Math.max(a,b);
+  return tag==='TP'?far(P.avg,R.price)+s*TK.tpT*tk:near(P.avg,R.price)-s*TK.slT*tk;
+}
 function pvDragTo(leg,p){
   const s=TK.side,tk=I().tick;
   if(leg==='entry'){
@@ -1285,6 +1390,7 @@ const stepsPerSec=()=>parseFloat($('selSpeed').value)*4/60;
 function updatePlayBtn(){$('bPlay').innerHTML=playing?'<svg class="i"><use href="#i-pause"/></svg><span>Pause</span>':'<svg class="i"><use href="#i-play"/></svg><span>Play</span>';$('bPlay').classList.toggle('on',playing)}
 function togglePlay(){
   if(!D)return;
+  if(!playing&&MB.ask&&!$('mbCard').hidden){pulse('mbCard');toast('Answer the Mamba question first: Enter, Wait or Skip');return}
   if(!playing&&R.bi>=D.bars.length){if(!continueNext(true))showSessEnd();return}   // Play at the close goes on into the evening session
   playing=!playing;updatePlayBtn();
 }
@@ -1307,11 +1413,12 @@ function nextSession(){
 const eveOf=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-1);return WD[x.getUTCDay()]};   // the evening a session opens
 function continueNext(play){
   const nd=nextSession();if(!nd)return false;
-  $('selDate').value=nd;$('selStart').value='18:00';labelStarts();paintSess();
+  BLIND=null;$('selDate').value=nd;$('selStart').value='18:00';labelStarts();paintSess();
   loadSession(D.sym,nd,'18:00',true).then(()=>{if(play===true){playing=true;updatePlayBtn()}});return true;
 }
 function showSessEnd(){
   if(!D||R.bi<D.bars.length||ACC.status==='breached')return;
+  if(BLIND){toast('That was '+longDate(BLIND),'',6000);$('selDate').value=BLIND;BLIND=null;labelStarts();dirtyAll()}
   const nd=nextSession(),last=D.bars[D.bars.length-1][0],closed=secOfDay(last)>=16*3600+50*60;
   $('seT').textContent=closed?'Session closed · 5:00 PM ET':'End of the recorded bars';
   if(nd){
@@ -1386,6 +1493,7 @@ function resize(){
 }
 new ResizeObserver(resize).observe($('chartWrap'));
 
+let fitRng=null;                     // the last auto-fitted price range
 function geom(){
   const w=CW-PADR,h=CH-PADB;
   const right=view.follow?SER.length-1+Math.max(4,Math.round(40/view.barW)):view.x1;
@@ -1396,8 +1504,17 @@ function geom(){
   if(!isFinite(hi)){hi=R.price+1;lo=R.price-1}
   if(hi===lo){hi+=1;lo-=1}
   if(view.ym)return{w,h,right,i0,i1,pHi:view.ym.hi,pLo:view.ym.lo};
+  const held=drag&&drag.kind!=='pan'&&drag.kind!=='axis'&&drag.kind!=='taxis'&&drag.kind!=='track';
+  if(held&&fitRng)return{w,h,right,i0,i1,pHi:fitRng.hi,pLo:fitRng.lo};
+  if(D){
+    const s0=hi-lo,ps=[];
+    if(P.q)ps.push(P.avg);for(const o of ORD)if(P.q||!o.ro)ps.push(o.price);
+    if(tvOn()&&!pvHidden&&orderPanelVisible()){ps.push(tvEntry());if(TK.tpOn)ps.push(tvTP());if(TK.slOn)ps.push(tvSL())}
+    for(const p of ps)if(p>0&&p<hi+s0*.7&&p>lo-s0*.7){if(p>hi)hi=p;if(p<lo)lo=p}
+  }
   const span=(hi-lo)*1.12*view.yz,mid=(hi+lo)/2;
-  return{w,h,right,i0,i1,pHi:mid+span/2,pLo:mid-span/2};
+  fitRng={hi:mid+span/2,lo:mid-span/2};
+  return{w,h,right,i0,i1,pHi:fitRng.hi,pLo:fitRng.lo};
 }
 /* Stretch the price scale: the auto-fit's zoom, or the dragged range about its middle. */
 function yStretch(base,f){
@@ -1440,12 +1557,13 @@ function draw(){
         lastLX=x;
         cx.strokeStyle='#1e2230';cx.beginPath();cx.moveTo(Math.round(x)+.5,0);cx.lineTo(Math.round(x)+.5,g.h);cx.stroke();
         cx.fillStyle=newDay&&TF<1440?'#d1d4dc':'#787b86';
-        cx.fillText(TF===1440||newDay?shortDate(b[0]):hhmm(b[0]),x,g.h+6);
+        cx.fillText(TF===1440||newDay?(BLIND?(TF===1440?'·':'new day'):shortDate(b[0])):hhmm(b[0]),x,g.h+6);
       }
     }
     lastDay=d;
   }
-  // volume
+  // volume, indicators and candles stay inside the plot, however far the prices are zoomed
+  cx.save();cx.beginPath();cx.rect(0,0,g.w,g.h);cx.clip();
   let vmax=0;for(let i=g.i0;i<=g.i1;i++)if(SER[i][5]>vmax)vmax=SER[i][5];
   const bw=Math.max(1,Math.floor(view.barW*0.72));
   if(vmax>0){
@@ -1472,6 +1590,7 @@ function draw(){
     cx.fillRect(Math.round(x-bw/2),Math.round(Math.min(yo,yc)),bw,Math.max(1,Math.round(Math.abs(yc-yo))));
   }
   // last price
+  cx.restore();
   const lp=R.price,ly=yOf(g,lp),lb=SER[SER.length-1],lcol=lb[4]>=lb[1]?'#089981':'#f23645';
   cx.setLineDash([2,3]);cx.strokeStyle=lcol;cx.beginPath();cx.moveTo(0,Math.round(ly)+.5);cx.lineTo(g.w,Math.round(ly)+.5);cx.stroke();cx.setLineDash([]);
 
@@ -1489,9 +1608,13 @@ function draw(){
     lvTags.push(L);
   }
 
+  for(const d of curDraws())drawShape(g,d);
+  if(PEND)drawShape(g,PEND);
+  mbDraw(g,lvTags);
+
   // ticket preview (TradingView shows where TP / SL would land)
   // TradingView panel: the order you are building, drawn on the chart and draggable
-  const tvPv=TK.mode==='tv'&&!pvHidden&&orderPanelVisible()&&tvEntry()>0;
+  const tvPv=tvOn()&&!pvHidden&&orderPanelVisible()&&tvEntry()>0;
   if(tvPv){
     const s=TK.side,col=s>0?'#2962ff':'#f23645',q=TK.qty,tv=tickVal(),TPC='#089981',SLC='#ff9800';
     const ent=tvEntry(),ref=tvRef(),tpP=TK.tpOn?tvTP():null,slP=TK.slOn?tvSL():null,xC=g.w-30;
@@ -1517,7 +1640,7 @@ function draw(){
     if(tpP!=null)orderLine(g,tpP,TPC,[{t:String(q)},{t:'+'+amt(TK.tpT*tv*q)+dt('tp'),fg:'#22ab94'},{t:'✕',k:'pvXtp',leg:'tp'}],{k:'pv',leg:'tp',rpad:42},true,true,5);
     if(slP!=null)orderLine(g,slP,SLC,[{t:String(q)},{t:'−'+amt(TK.slT*tv*q)+dt('sl'),fg:'#ffb74d'},{t:'✕',k:'pvXsl',leg:'sl'}],{k:'pv',leg:'sl',rpad:42},true,true,5);
   }
-  if(previewOn&&!P.q&&!tvPv&&TK.mode!=='tv'){
+  if(previewOn&&!P.q&&!tvPv&&!tvOn()){
     const ref=TK.type==='market'?R.price:(TK.price||R.price),tk=I().tick,q=TK.qty;
     const pv=(pr,txt,col)=>{const y=yOf(g,pr);if(y<0||y>g.h)return;cx.setLineDash([2,4]);cx.strokeStyle=col;cx.beginPath();cx.moveTo(0,Math.round(y)+.5);cx.lineTo(g.w,Math.round(y)+.5);cx.stroke();cx.setLineDash([]);cx.fillStyle=col;cx.textAlign='left';cx.textBaseline='bottom';cx.fillText(txt,g.w-150,y-2)};
     if(TK.tpOn){pv(snap(ref+TK.tpT*tk),'TP long  +'+usd(TK.tpT*tickVal()*q),'#08998199');pv(snap(ref-TK.tpT*tk),'TP short +'+usd(TK.tpT*tickVal()*q),'#08998166')}
@@ -1566,10 +1689,13 @@ function draw(){
   for(const L of lvTags)axisTag(g,yOf(g,L.price),L.price.toFixed(2),L.color,inkOn(L.color));
   JOBS.sort((a,b)=>a.pri-b.pri).forEach(j=>j.fn());
   // last price tag on top of the axis
-  axisTag(g,ly,lp.toFixed(2),lcol,'#fff');
+  if(ly>-10&&ly<g.h)axisTag(g,ly,lp.toFixed(2),lcol,'#fff');
   // crosshair
+  if(MEAS)drawMeasure(g);
+  if(drag&&drag.kind==='zoom'){const x=Math.min(drag.x0,drag.x1),y=Math.min(drag.y0,drag.y1),w=Math.abs(drag.x1-drag.x0),h=Math.abs(drag.y1-drag.y0);
+    cx.fillStyle='rgba(41,98,255,.18)';cx.fillRect(x,y,w,h);cx.strokeStyle='#2962ff';cx.strokeRect(x+.5,y+.5,w,h)}
   const ch=crossSticky||mouse;
-  if(ch&&ch.x<g.w&&ch.y<g.h&&!(drag&&drag.kind!=='pan'&&drag.kind!=='lvl')){
+  if(ch&&ch.x<g.w&&ch.y<g.h&&!(drag&&!['pan','lvl','track','dwNew','dw'].includes(drag.kind))){
     // The vertical line snaps to the middle of the candle under it, as on TradingView,
     // and the time axis gets a stamp of that candle's date and time.
     const ci=Math.round(g.right-(g.w-ch.x)/view.barW),last=SER.length-1;
@@ -1584,11 +1710,11 @@ function draw(){
      cx.fillStyle='#363a45';cx.fillRect(tx,g.h+1,tw,th);
      cx.fillStyle='#d1d4dc';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(txt,tx+tw/2,g.h+1+th/2+.5);}
     // TradingView's "+" on the price scale: click it to place an order at that price
-    if(!coarse()){
-      const bx=g.w-20,by=Math.round(ch.y-9);
-      cx.fillStyle='#363a45';cx.fillRect(bx,by,18,18);cx.strokeStyle='#9598a1';cx.strokeRect(bx+.5,by+.5,17,17);
-      cx.fillStyle='#d1d4dc';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('+',bx+9,by+9.5);
-      HIT.push({k:'plus',x:bx,y:by,w:18,h:18,price:cp});
+    if((!coarse()||crossSticky)&&TOOL==='cross'){
+      const z=crossSticky?32:18,bx=g.w-z-2,by=Math.round(ch.y-z/2);
+      cx.fillStyle=crossSticky?'#2962ff':'#363a45';cx.fillRect(bx,by,z,z);if(!crossSticky){cx.strokeStyle='#9598a1';cx.strokeRect(bx+.5,by+.5,z-1,z-1)}
+      cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';if(crossSticky)cx.font='600 20px sans-serif';cx.fillText('+',bx+z/2,by+z/2+1);cx.font=FONT();
+      HIT.unshift({k:'plus',x:bx,y:by,w:z,h:z,price:cp});
     }
   }
   // legend
@@ -1596,7 +1722,7 @@ function draw(){
   const idx=Math.max(0,Math.min(SER.length-1,hiI)),hb=SER[idx];
   if(hb){
     const chg=hb[4]-hb[1],cc=chg>=0?'up':'dn',tfl=TFS.find(t=>t[0]===TF)[1];
-    $('legend').innerHTML=`<span class="sym">${D.sym}</span> · ${tfl} · ${TF===1440?shortDate(hb[0]):shortDate(hb[0])+' '+hhmm(hb[0])} ET<br>`+
+    $('legend').innerHTML=`<span class="sym">${D.sym}</span> · ${tfl} · ${BLIND?(TF===1440?'':hhmm(hb[0])+' ET'):(TF===1440?shortDate(hb[0]):shortDate(hb[0])+' '+hhmm(hb[0]))+' ET'}<br>`+
       `O <b>${fx(hb[1])}</b> H <b>${fx(hb[2])}</b> L <b>${fx(hb[3])}</b> C <b class="${cc}">${fx(hb[4])}</b> <span class="${cc}">${chg>=0?'+':''}${fx(chg)}</span>`+
       (ind.vwap&&TF<1440&&SERVW[idx]?`<br><span style="color:#e8b13a">VWAP ${fx(SERVW[idx])}</span>`:'')+
       (ind.ema&&SEREMA9[idx]?` <span style="color:#5aa9ff">EMA9 ${fx(SEREMA9[idx])}</span> <span style="color:#c77dff">EMA21 ${fx(SEREMA21[idx])}</span>`:'')+
@@ -1619,8 +1745,8 @@ function orderLine(g,price,col,segs,lineHit,dim,right,pri=1){
   cx.beginPath();cx.moveTo(0,yy);cx.lineTo(g.w,yy);cx.stroke();cx.setLineDash([]);
   cx.globalAlpha=1;
   cx.font=FONT();
-  const h=coarse()?22:19,x0=coarse()?6:10,top=Math.round(y-h/2);let x=x0;
-  const ws=segs.map(s=>Math.max(s.k?(coarse()?26:22):0,Math.ceil(cx.measureText(s.t).width)+(coarse()?12:11)));
+  const h=coarse()?28:19,x0=coarse()?6:10,top=Math.round(y-h/2);let x=x0;
+  const ws=segs.map(s=>Math.max(s.k?(coarse()?36:22):0,Math.ceil(cx.measureText(s.t).width)+(coarse()?12:11)));
   const total=ws.reduce((a,b)=>a+b-1,1);
   // A label always sits on its own line. If another label is in the way it slides
   // sideways along the line; with no room for that, it simply draws on top.
@@ -1662,6 +1788,7 @@ const ptrs=new Map();let pinch=null,lpTimer=0,lastTap=0;
 function pos(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function hitAt(m){
   for(const h of HIT)if(h.w&&m.x>=h.x&&m.x<=h.x+h.w&&m.y>=h.y&&m.y<=h.y+h.h)return h;
+  if(coarse())for(const h of HIT)if(h.w&&h.k!=='label'&&m.x>=h.x&&m.x<=h.x+h.w&&m.y>=h.y-8&&m.y<=h.y+h.h+8)return h;   // a fingertip's worth of slack
   const tol=coarse()?14:6;let best=null,bd=tol+1;
   for(const h of HIT)if(h.k==='lineY'){const d=Math.abs(m.y-h.y);if(d<bd){bd=d;best=h}}
   return best;
@@ -1673,15 +1800,28 @@ cv.addEventListener('pointerdown',e=>{
   ptrs.set(e.pointerId,m);
   try{cv.setPointerCapture(e.pointerId)}catch{}
   if(ptrs.size===2){
-    clearTimeout(lpTimer);drag=null;
+    clearTimeout(lpTimer);if(drag&&drag.kind==='dwNew')PEND=null;drag=null;
     const [a,b]=[...ptrs.values()];
     pinch={d0:Math.hypot(a.x-b.x,a.y-b.y),bw0:view.barW,mid:(a.x+b.x)/2};
     if(view.follow){view.follow=false;view.x1=geom().right}
     return;
   }
   const g=geom();
-  if(placeLvl&&m.x<g.w){addLvl(snap(priceAt(g,m.y)));drag={kind:'lvl',o:selLvl,y0:m.y,moved:false};return}
-  const h=hitAt(m);
+  const touch=e.pointerType!=='mouse';
+  if(touch)mouse=null;                                   // the grey crosshair belongs to a mouse; a finger gets it by holding
+  if(MEAS&&TOOL!=='ruler'){MEAS=null;dirty.chart=true}
+  if(TOOL!=='cross'&&m.x<g.w&&m.y<g.h){toolDown(g,m);return}
+  // Crosshair up on a phone: a finger anywhere slides it, a tap puts it away, + orders at its price (as in TradingView's app)
+  if(touch&&crossSticky){
+    const hp=HIT.find(h=>h.k==='plus');
+    if(hp&&m.x>=hp.x-6&&m.y>=hp.y-6&&m.y<=hp.y+hp.h+6&&m.x<=g.w){crossSticky=null;dirty.chart=true;openMenu(e.clientX,e.clientY,hp.price);return}
+    drag={kind:'track',x0:m.x,y0:m.y,cx:crossSticky.x,cy:crossSticky.y,moved:false};return;
+  }
+  const dh=drawHit(g,m);
+  if(dh&&(dh.o===selLvl||(!touch&&dh.part!=='inside'))){const o=dh.o;if(o!==selLvl)selectLvl(o);
+    drag={kind:'dw',o,part:dh.part,x0:m.x,y0:m.y,moved:false,orig:JSON.parse(JSON.stringify(o)),i0:idxAt(g,m.x),p0:priceAt(g,m.y)};return}
+  let h=hitAt(m);
+  if(h&&touch&&h.k==='lineY'&&h.ref.k==='lvl'&&h.ref.o!==selLvl)h=null;   // on a phone a line is tapped first, then dragged, so panning can't move it
   if(h){
     if(h.k==='x'){cancelOrder(h.o.id);return}
     if(h.k==='xbr'){h.o.br[h.leg]=0;if(!h.o.br.tp&&!h.o.br.sl)h.o.br=null;dirty.chart=true;return}
@@ -1689,7 +1829,7 @@ cv.addEventListener('pointerdown',e=>{
     if(h.k==='xal'){PAL=PAL.filter(a=>a!==h.o);dirty.chart=true;return}
     if(h.k==='plus'){openMenu(e.clientX,e.clientY,h.price);return}
     if(h.k==='pvGo'){tvPlace();return}
-    if(h.k==='pvX'){pvHidden=true;dirty.chart=true;return}
+    if(h.k==='pvX'){pvHidden=true;dirty.chart=true;if(isPhone())closeSheet();return}
     if(h.k==='pvXtp'||h.k==='pvXsl'){TK[h.k==='pvXtp'?'tpOn':'slOn']=false;pvHover=null;saveTicket();syncTicketInputs();dirty.chart=true;return}
     if(h.k==='pvNewTP'||h.k==='pvNewSL'){drag={kind:'pvNew',leg:h.k==='pvNewTP'?'tp':'sl',x0:m.x,y0:m.y,moved:false};return}
     if(h.k==='newTP'||h.k==='newSL'){drag={kind:'newBr',tag:h.k==='newTP'?'TP':'SL',x0:m.x,y0:m.y,moved:false,price:null};return}
@@ -1700,11 +1840,16 @@ cv.addEventListener('pointerdown',e=>{
     if(ref&&ref.k==='line'){if(!ref.o.ro)selId=ref.o.id;drag={kind:'order',o:ref.o,orig:ref.o.price,y0:m.y,moved:false};cv.style.cursor='ns-resize';return}
     if(ref&&ref.k==='brline'){drag={kind:'brleg',o:ref.o,leg:ref.leg,orig:ref.o.br[ref.leg],y0:m.y,moved:false};cv.style.cursor='ns-resize';return}
   }
+  if(m.y>g.h&&m.x<=g.w){drag={kind:'taxis',x0:m.x,bw:view.barW};return}   // the time scale stretches sideways
   if(m.x>g.w){drag={kind:'axis',y0:m.y,base:{yz:view.yz,lo:g.pLo,hi:g.pHi}};return}
-  drag={kind:'pan',x0:m.x,y0:m.y,right0:g.right,lo0:g.pLo,hi0:g.pHi,moved:false,t0:performance.now(),touch:e.pointerType!=='mouse'};
-  if(e.pointerType!=='mouse'){
+  drag={kind:'pan',x0:m.x,y0:m.y,right0:g.right,lo0:g.pLo,hi0:g.pHi,moved:false,t0:performance.now(),touch};
+  if(touch){
     clearTimeout(lpTimer);
-    lpTimer=setTimeout(()=>{if(drag&&drag.kind==='pan'&&!drag.moved){const g2=geom();drag=null;crossSticky={x:m.x,y:m.y};openMenu(e.clientX,e.clientY,snap(priceAt(g2,m.y)));dirty.chart=true}},520);
+    lpTimer=setTimeout(()=>{if(drag&&drag.kind==='pan'&&!drag.moved){
+      crossSticky={x:m.x,y:m.y};drag={kind:'track',x0:m.x,y0:m.y,cx:m.x,cy:m.y,moved:true};dirty.chart=true;
+      try{navigator.vibrate&&navigator.vibrate(12)}catch{}
+      if(!store.get('ppfut.xh',0)){store.set('ppfut.xh',1);toast('Slide to move the crosshair. Tap once to hide it. + places an order there.','',5000)}
+    }},380);
   }
 });
 cv.addEventListener('pointermove',e=>{
@@ -1718,6 +1863,7 @@ cv.addEventListener('pointermove',e=>{
     dirty.chart=true;return;
   }
   if(e.pointerType==='mouse')mouse=m;
+  if(PEND&&!drag&&e.pointerType==='mouse'){PEND.b=ptAt(geom(),m);dirty.chart=true;return}
   if(drag){
     const g=geom();
     if(Math.abs(m.y-(drag.y0??m.y))>4||Math.abs(m.x-(drag.x0??m.x))>4)drag.moved=true;
@@ -1728,11 +1874,18 @@ cv.addEventListener('pointermove',e=>{
         // double-click / double-tap or the latest-candle button turns it back on.
         if(!view.ym&&Math.abs(m.y-drag.y0)>8)view.ym={lo:drag.lo0,hi:drag.hi0};
         if(view.ym){const dp=(m.y-drag.y0)/g.h*(drag.hi0-drag.lo0);view.ym={lo:drag.lo0+dp,hi:drag.hi0+dp}}}
+    }else if(drag.kind==='track'){
+      if(drag.moved)crossSticky={x:Math.max(1,Math.min(g.w-1,drag.cx+m.x-drag.x0)),y:Math.max(1,Math.min(g.h-1,drag.cy+m.y-drag.y0))};
+    }else if(drag.kind==='taxis'){view.barW=Math.max(2,Math.min(80,drag.bw*Math.exp((drag.x0-m.x)/160)));
+    }else if(drag.kind==='zoom'){drag.x1=Math.max(0,Math.min(g.w,m.x));drag.y1=Math.max(0,Math.min(g.h,m.y));
+    }else if(drag.kind==='ruler'){MEAS.b=ptAt(g,m);
+    }else if(drag.kind==='dwNew'){if(drag.moved)drag.o.b=ptAt(g,m);
+    }else if(drag.kind==='dw'){if(drag.moved)moveShape(g,m);
     }else if(drag.kind==='axis'){yStretch(drag.base,Math.exp((m.y-drag.y0)/Math.max(140,g.h)*1.8))}  // full-height drag ≈ 6x
     else if(drag.kind==='order'){drag.o.price=snap(priceAt(g,m.y));dirty.orders=dirty.ladder=true}
     else if(drag.kind==='alert'){drag.o.price=snap(priceAt(g,m.y))}
     else if(drag.kind==='pv'||drag.kind==='pvNew'){if(drag.moved)pvDragTo(drag.leg,snap(priceAt(g,m.y)))}
-    else if(drag.kind==='lvl'){if(drag.moved){drag.o.price=snap(priceAt(g,m.y));mouse={x:m.x,y:yOf(g,drag.o.price)}}}
+    else if(drag.kind==='lvl'){if(drag.moved){drag.o.price=snap(priceAt(g,m.y));if(e.pointerType==='mouse')mouse={x:m.x,y:yOf(g,drag.o.price)}}}
     else if(drag.kind==='brleg'){
       const pr=snap(priceAt(g,m.y)),s=drag.o.side,d=(pr-drag.o.price)*s,tk=I().tick;
       if(drag.leg==='tp'&&d>0)drag.o.br.tp=Math.round(d/tk);
@@ -1740,13 +1893,13 @@ cv.addEventListener('pointermove',e=>{
     }
     else if(drag.kind==='newBr'){drag.price=snap(priceAt(g,m.y))}
   }else if(e.pointerType==='mouse'){
-    const h=hitAt(m),g=SER.length?geom():null;
+    const g=SER.length?geom():null,dh=g&&TOOL==='cross'?drawHit(g,m):null,h=dh&&(dh.part!=='inside'||dh.o===selLvl)?null:hitAt(m);
     const ho=h&&(h.o||(h.ref&&h.ref.o));
     const hid=ho&&!ho.ro?ho.id:null;
     if(hid!==hoverId){hoverId=hid}
     const pl=h&&(h.leg||(h.ref&&h.ref.k==='pv'&&h.ref.leg));
     pvHover=pl==='tp'||pl==='sl'?pl:null;
-    cv.style.cursor=h&&h.w&&h.k!=='label'?'pointer':(h&&(h.k==='lineY'||h.k==='label'))||(g&&m.x>g.w)?'ns-resize':'crosshair';
+    cv.style.cursor=TOOL!=='cross'?(TOOL==='zoom'?'zoom-in':'crosshair'):dh&&(dh.part!=='inside'||dh.o===selLvl)?'move':g&&m.y>g.h&&m.x<=g.w?'ew-resize':h&&h.w&&h.k!=='label'?'pointer':(h&&(h.k==='lineY'||h.k==='label'))||(g&&m.x>g.w)?'ns-resize':'crosshair';
   }
   dirty.chart=true;
 });
@@ -1771,19 +1924,23 @@ function endPointer(e){
     }else if(drag.kind==='brleg'){
       if(!drag.moved){/* tap */}
     }else if(drag.kind==='newBr'){
-      const tag=drag.tag,s=Math.sign(P.q),tk=I().tick;
+      const tag=drag.tag;
       if(P.q){
         if(drag.moved&&drag.price!=null)setProtect(tag,drag.price);
-        else setProtect(tag,tag==='TP'?P.avg+s*TK.tpT*tk:P.avg-s*TK.slT*tk);   // a plain click uses the ticket's distance
+        else setProtect(tag,protectAt(tag));   // a plain click uses the ticket's distance
       }
-    }else if(drag.kind==='pan'&&!drag.moved&&!drag.touch){
-      selId=null;selectLvl(null);                   // a click on empty chart deselects
-    }else if(drag.kind==='pan'&&!drag.moved&&drag.touch){
-      selId=null;selectLvl(null);
-      const now=performance.now();
-      if(now-lastTap<300){view.follow=true;view.yz=1;view.ym=null;crossSticky=null}
-      else crossSticky=crossSticky?null:{x:m.x,y:m.y};
-      lastTap=now;
+    }else if(drag.kind==='track'){
+      if(!drag.moved)crossSticky=null;              // one tap hides the crosshair
+    }else if(drag.kind==='zoom'){finishZoom();
+    }else if(drag.kind==='ruler'){if(!drag.moved)MEAS=null;setTool('cross');
+    }else if(drag.kind==='dwNew'){
+      if(drag.moved)finishShape();
+      else toast(coarse()?'Tap where it should end':'Click where it should end');
+    }else if(drag.kind==='dw'){saveLvls();
+    }else if(drag.kind==='pan'&&!drag.moved){
+      const g=geom(),dh=drawHit(g,m),lh=drag.touch?hitAt(m):null;
+      selId=null;selectLvl(dh?dh.o:lh&&lh.ref&&lh.ref.k==='lvl'?lh.ref.o:null);   // a tap selects what it lands on; empty chart deselects
+      if(drag.touch){const now=performance.now();if(now-lastTap<300)$('zLive').click();lastTap=now}
     }
   }
   drag=null;dirty.chart=dirty.ui=true;
@@ -1800,7 +1957,7 @@ cv.addEventListener('wheel',e=>{
   if(!view.follow)view.x1=idx+(g.w-m.x)/view.barW;
   dirty.chart=true;
 },{passive:false});
-cv.addEventListener('dblclick',()=>{view.follow=true;view.yz=1;view.ym=null;dirty.chart=true});
+cv.addEventListener('dblclick',()=>{if(!selLvl)$('zLive').click()});
 cv.addEventListener('contextmenu',e=>{
   e.preventDefault();if(!D||!SER.length)return;
   const m=pos(e),g=geom();if(m.x>g.w)return;
@@ -1808,7 +1965,143 @@ cv.addEventListener('contextmenu',e=>{
 });
 $('zIn').onclick=()=>{view.barW=Math.min(60,view.barW*1.25);dirty.chart=true};
 $('zOut').onclick=()=>{view.barW=Math.max(2,view.barW/1.25);dirty.chart=true};
-$('zLive').onclick=()=>{view.follow=true;view.yz=1;view.ym=null;crossSticky=null;dirty.chart=true};
+$('zLive').onclick=()=>{view.follow=true;view.yz=1;view.ym=null;crossSticky=null;if(ZOOMS.length)view.barW=ZOOMS[0].barW;ZOOMS=[];$('zBack').hidden=true;dirty.chart=true};
+$('zBack').onclick=()=>{const v=ZOOMS.pop();if(v)Object.assign(view,v);$('zBack').hidden=!ZOOMS.length;dirty.chart=true};
+// a tap on any other control also puts the phone crosshair away, so it can never be left stuck
+document.addEventListener('pointerdown',e=>{if(e.target!==cv&&crossSticky){crossSticky=null;dirty.chart=true}});
+
+/* ---------- drawings: trend line, rectangle, fib, long / short position, ruler, zoom box ---------- */
+const FIBS=[[0,'#787b86'],[.236,'#f23645'],[.382,'#ff9800'],[.5,'#4caf50'],[.618,'#089981'],[.786,'#00bcd4'],[1,'#787b86']];
+const idxAt=(g,x)=>g.right-(g.w-x)/view.barW;
+/** The time under a bar index, running on past either end of the data. */
+function tAt(i){i=Math.round(i);const n=SER.length-1,st=TF*60;return i<0?SER[0][0]+i*st:i>n?SER[n][0]+(i-n)*st:SER[i][0]}
+/** The bar index holding a time, so a drawing keeps its place when the timeframe changes. */
+function iOf(t){
+  const n=SER.length-1,st=TF*60;if(t<SER[0][0])return(t-SER[0][0])/st;
+  if(t>=SER[n][0]){const d=(t-SER[n][0])/st;return n+(d<1?0:d)}
+  let lo=0,hi=n;while(lo<hi){const m=(lo+hi+1)>>1;if(SER[m][0]<=t)lo=m;else hi=m-1}return lo;
+}
+const ptAt=(g,m)=>({t:tAt(idxAt(g,Math.max(0,Math.min(g.w,m.x)))),p:snap(priceAt(g,Math.max(0,Math.min(g.h,m.y))))});
+const xT=(g,t)=>xOf(g,iOf(t));
+const isPos=d=>d.t==='long'||d.t==='short';
+function toolDown(g,m){
+  const a=ptAt(g,m);dirty.chart=true;
+  if(TOOL==='hline'){addLvl(a.p);drag={kind:'lvl',o:selLvl,y0:m.y,moved:false};return}
+  if(TOOL==='zoom'){drag={kind:'zoom',x0:m.x,y0:m.y,x1:m.x,y1:m.y,moved:false};return}
+  if(TOOL==='ruler'){MEAS={a,b:a};drag={kind:'ruler',x0:m.x,y0:m.y,moved:false};return}
+  if(TOOL==='long'||TOOL==='short'){
+    const s=TOOL==='long'?1:-1,tk=I().tick,w=Math.max(8,Math.round(g.w*.3/view.barW));
+    // sized to what is on screen, two to one, so both boxes are easy to grab
+    const r=Math.max(4,Math.round((g.pHi-g.pLo)*.1/tk));
+    const d={id:'d'+Date.now().toString(36),t:TOOL,a,b:{t:tAt(iOf(a.t)+w),p:a.p},tp:snap(a.p+s*2*r*tk),sl:snap(a.p-s*r*tk)};
+    curDraws().push(d);saveLvls();setTool('cross');selectLvl(d);
+    if(!store.get('ppfut.posTip',0)){store.set('ppfut.posTip',1);toast('Drag the circles to set target, stop and width','',4000)}
+    return;
+  }
+  if(PEND){PEND.b=a;drag={kind:'dwNew',o:PEND,x0:m.x,y0:m.y,moved:true};return}
+  PEND={id:'d'+Date.now().toString(36),t:TOOL,a,b:a,color:lastLvlStyle.color,width:lastLvlStyle.width,style:lastLvlStyle.style};
+  drag={kind:'dwNew',o:PEND,x0:m.x,y0:m.y,moved:false};
+}
+function finishShape(){const d=PEND;PEND=null;setTool('cross');if(!d||(d.a.t===d.b.t&&d.a.p===d.b.p))return;curDraws().push(d);saveLvls();selectLvl(d)}
+function finishZoom(){
+  const z=drag,g=geom(),w=Math.abs(z.x1-z.x0),h=Math.abs(z.y1-z.y0);
+  if(w<14||h<14){toast('Drag a box over the area to zoom into');return}
+  const l=Math.min(z.x0,z.x1),r=Math.max(z.x0,z.x1),hi=priceAt(g,Math.min(z.y0,z.y1)),lo=priceAt(g,Math.max(z.y0,z.y1)),i1=idxAt(g,r);
+  ZOOMS.push({barW:view.barW,x1:view.x1,follow:view.follow,yz:view.yz,ym:view.ym});
+  view.barW=Math.max(2,Math.min(80,g.w/Math.max(1,(r-l)/view.barW)));
+  view.x1=i1;view.follow=false;view.ym={lo,hi};
+  $('zBack').hidden=false;setTool('cross');
+}
+/** What a point on the chart touches: a handle of the selected drawing, an edge, or the inside. */
+function drawHit(g,m){
+  const T=coarse()?15:6,H=coarse()?20:9,A=curDraws();
+  const near=(x,y,r)=>Math.hypot(m.x-x,m.y-y)<=r;
+  if(selLvl&&selLvl.t)for(const [k,x,y] of handles(g,selLvl))if(near(x,y,H))return{o:selLvl,part:k};
+  for(let i=A.length-1;i>=0;i--){
+    const d=A[i],x1=xT(g,d.a.t),y1=yOf(g,d.a.p),x2=xT(g,d.b.t),y2=yOf(g,d.b.p),xl=Math.min(x1,x2),xr=Math.max(x1,x2);
+    if(d.t==='trend'){
+      const L=(x2-x1)**2+(y2-y1)**2||1,k=Math.max(0,Math.min(1,((m.x-x1)*(x2-x1)+(m.y-y1)*(y2-y1))/L));
+      if(near(x1+k*(x2-x1),y1+k*(y2-y1),T))return{o:d,part:'body'};
+      continue;
+    }
+    if(m.x<xl-T||m.x>xr+T)continue;
+    if(isPos(d)){const ya=yOf(g,d.tp),yb=yOf(g,d.sl);if(m.y>=Math.min(ya,yb)&&m.y<=Math.max(ya,yb))return{o:d,part:'inside'};continue}
+    if(d.t==='fib'){for(const [f] of FIBS)if(Math.abs(m.y-yOf(g,d.b.p+(d.a.p-d.b.p)*f))<=T)return{o:d,part:'body'};continue}
+    const yt=Math.min(y1,y2),yb=Math.max(y1,y2);if(m.y<yt-T||m.y>yb+T)continue;
+    return{o:d,part:m.x<xl+T||m.x>xr-T||m.y<yt+T||m.y>yb-T?'body':'inside'};
+  }
+  return null;
+}
+function handles(g,d){
+  const xa=xT(g,d.a.t),xb=xT(g,d.b.t);
+  return isPos(d)?[['tp',xa,yOf(g,d.tp)],['sl',xa,yOf(g,d.sl)],['entry',xa,yOf(g,d.a.p)],['wide',xb,yOf(g,d.a.p)]]:[['a',xa,yOf(g,d.a.p)],['b',xb,yOf(g,d.b.p)]];
+}
+function moveShape(g,m){
+  const d=drag.o,o=drag.orig,q=ptAt(g,m),s=d.t==='long'?1:-1,tk=I().tick;
+  if(drag.part==='a'||drag.part==='b'){d[drag.part]=q;return}
+  if(drag.part==='tp'){if((q.p-d.a.p)*s>=tk)d.tp=q.p;return}
+  if(drag.part==='sl'){if((d.a.p-q.p)*s>=tk)d.sl=q.p;return}
+  if(drag.part==='wide'){if(iOf(q.t)>iOf(d.a.t)+1)d.b={t:q.t,p:d.a.p};return}
+  const dp=snap(priceAt(g,m.y)-drag.p0),di=drag.part==='entry'?0:Math.round(idxAt(g,m.x)-drag.i0);
+  const mv=p=>({t:di?tAt(iOf(p.t)+di):p.t,p:snap(p.p+dp)});
+  d.a=mv(o.a);d.b=mv(o.b);if(isPos(d)){d.tp=snap(o.tp+dp);d.sl=snap(o.sl+dp)}
+}
+function pill(txt,x,y,bg,g){
+  cx.font=FONT();const w=Math.ceil(cx.measureText(txt).width)+12,h=20,xx=Math.max(2,Math.min(g.w-w-2,x-w/2));
+  cx.fillStyle=bg;cx.fillRect(xx,y-h/2,w,h);cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(txt,xx+w/2,y+1);
+}
+function drawShape(g,d){
+  const x1=xT(g,d.a.t),y1=yOf(g,d.a.p),x2=xT(g,d.b.t),y2=yOf(g,d.b.p),xl=Math.min(x1,x2),xr=Math.max(x1,x2),sel=d===selLvl||d===PEND;
+  if(xr<-20||xl>g.w+20)return;
+  cx.save();cx.beginPath();cx.rect(0,0,g.w,g.h);cx.clip();
+  const stroke=()=>{cx.strokeStyle=d.color;cx.lineWidth=d.width;cx.setLineDash(LVL_DASH[d.style]||[])};
+  if(d.t==='trend'){stroke();cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke()}
+  else if(d.t==='rect'){cx.globalAlpha=.16;cx.fillStyle=d.color;cx.fillRect(xl,Math.min(y1,y2),xr-xl,Math.abs(y2-y1));cx.globalAlpha=1;stroke();cx.strokeRect(xl,Math.min(y1,y2),xr-xl,Math.abs(y2-y1))}
+  else if(d.t==='fib'){
+    cx.strokeStyle='#787b86';cx.setLineDash([4,4]);cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();cx.setLineDash([]);
+    let py=null,ty=null;cx.font=FONT();cx.textAlign='left';cx.textBaseline='bottom';
+    for(const [f,c] of FIBS){const p=d.b.p+(d.a.p-d.b.p)*f,y=yOf(g,p);
+      if(py!=null){cx.globalAlpha=.1;cx.fillStyle=c;cx.fillRect(xl,Math.min(py,y),xr-xl,Math.abs(y-py));cx.globalAlpha=1}
+      cx.strokeStyle=c;cx.lineWidth=1;cx.beginPath();cx.moveTo(xl,y);cx.lineTo(xr,y);cx.stroke();
+      if(ty==null||Math.abs(y-ty)>=14||f===1){cx.fillStyle=c;cx.fillText(f+' ('+fx(snap(p))+')',Math.max(4,xl+4),y-2);ty=y}
+      py=y}
+  }else{
+    const yt=yOf(g,d.tp),ys=yOf(g,d.sl),tk=I().tick,q=TK.qty,tt=Math.round(Math.abs(d.tp-d.a.p)/tk),st=Math.round(Math.abs(d.sl-d.a.p)/tk);
+    cx.fillStyle='rgba(8,153,129,.22)';cx.fillRect(xl,Math.min(y1,yt),xr-xl,Math.abs(yt-y1));
+    cx.fillStyle='rgba(242,54,69,.22)';cx.fillRect(xl,Math.min(y1,ys),xr-xl,Math.abs(ys-y1));
+    cx.strokeStyle='#787b86';cx.beginPath();cx.moveTo(xl,y1);cx.lineTo(xr,y1);cx.stroke();
+    if(sel||xr-xl>120){const up=d.t==='long'?-1:1,cxm=(Math.max(xl,0)+Math.min(xr,g.w))/2,ys0=v=>coarse()?Math.max(60,v):v;   // clear of the price read-out on a phone
+      pill('Target '+fx(d.tp)+'  +'+usd(tt*tickVal()*q),cxm,ys0(yt+up*12),'#089981',g);
+      pill('Stop '+fx(d.sl)+'  −'+usd(st*tickVal()*q),cxm,ys0(ys-up*12),'#f23645',g);
+      if(sel)pill((xr-xl<240?'R/R ':q+' '+D.sym+' · Risk/reward ')+(tt/Math.max(1,st)).toFixed(2),cxm,y1,'#434651',g)}
+  }
+  cx.setLineDash([]);cx.lineWidth=1;
+  if(sel){const r=coarse()?7:5;for(const [,x,y] of handles(g,d)){cx.beginPath();cx.arc(x,y,r,0,7);cx.fillStyle='#131722';cx.fill();cx.strokeStyle='#2962ff';cx.lineWidth=2;cx.stroke();cx.lineWidth=1}}
+  cx.restore();
+}
+function drawMeasure(g){
+  const {a,b}=MEAS,x1=xT(g,a.t),x2=xT(g,b.t),y1=yOf(g,a.p),y2=yOf(g,b.p),up=b.p>=a.p,c=up?'#2962ff':'#f23645',dp=b.p-a.p,n=Math.round(iOf(b.t)-iOf(a.t));
+  cx.fillStyle=up?'rgba(41,98,255,.18)':'rgba(242,54,69,.18)';cx.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));
+  cx.strokeStyle=c;const xm=(x1+x2)/2;cx.beginPath();cx.moveTo(xm,y1);cx.lineTo(xm,y2);cx.stroke();
+  const min=Math.abs(n)*TF,dur=TF===1440?'':', '+(min>=60?Math.floor(min/60)+'h ':'')+(min%60?min%60+'m':'');
+  const y=up?y2-14:y2+14,sg=dp>=0?'+':'−';
+  pill(sg+Math.abs(dp).toFixed(2)+' pts · '+Math.abs(ticksOf(dp))+' ticks · '+usd(Math.abs(ticksOf(dp))*tickVal()*TK.qty),xm,Math.max(12,Math.min(g.h-34,y)),c,g);
+  pill(Math.abs(n)+' bars'+dur,xm,Math.max(12,Math.min(g.h-34,y))+21,c,g);
+}
+/** The long / short position tool's "Create order": its entry, target and stop go into the ticket. */
+function tradeFromShape(d){
+  const s=d.t==='long'?1:-1,tk=I().tick;TK.side=s;TK.price=d.a.p;
+  TK.type=s>0?(d.a.p<R.price?'limit':'stop'):(d.a.p>R.price?'limit':'stop');
+  if(d.a.p===snap(R.price)){TK.type='market'}
+  TK.tpT=Math.max(1,Math.round(Math.abs(d.tp-d.a.p)/tk));TK.slT=Math.max(1,Math.round(Math.abs(d.sl-d.a.p)/tk));TK.tpOn=TK.slOn=true;
+  saveTicket();syncTicketInputs();selectLvl(null);openTicket();
+}
+/** Bring the order ticket up with its order on the chart: docked on a phone, the side panel on a desktop. */
+function openTicket(side){
+  if(side)TK.side=side;pvHidden=false;crossSticky=null;
+  if(isPhone())openSheet('order');else{setPanelMode('tv');$('tabT').click()}
+  dirty.ui=dirty.chart=true;
+}
 
 /* ---------- order menu (right-click, long-press, or the "+" on the price scale) ---------- */
 function openMenu(cxp,cyp,price){
@@ -1818,6 +2111,7 @@ function openMenu(cxp,cyp,price){
     (below?`<button data-a="1,limit" class="b">Buy ${q} @ ${fx(price)} Limit${brTxt}</button><button data-a="-1,stop" class="s">Sell ${q} @ ${fx(price)} Stop${brTxt}</button>`
           :`<button data-a="-1,limit" class="s">Sell ${q} @ ${fx(price)} Limit${brTxt}</button><button data-a="1,stop" class="b">Buy ${q} @ ${fx(price)} Stop${brTxt}</button>`)+
     (P.q?`<button data-a="TP">Set take profit @ ${fx(price)}</button><button data-a="SL">Set stop loss @ ${fx(price)}</button>`:'')+
+    `<button data-a="OT">Open order ticket @ ${fx(price)}</button>`+
     `<button data-a="AL">🔔 Add alert @ ${fx(price)}</button>`+
     `<button data-a="HL">― Horizontal line @ ${fx(price)}</button>`+
     (curLvls().length?`<button data-a="HLX" class="mute">Remove all ${curLvls().length} line${curLvls().length>1?'s':''} on ${D.sym}</button>`:'')+
@@ -1830,6 +2124,7 @@ function openMenu(cxp,cyp,price){
     if(a==='x')return;
     if(a==='TP'||a==='SL'){setProtect(a,price);return}
     if(a==='AL'){PAL.push({id:'al'+Date.now(),price});dirty.chart=true;toast('Alert set at '+fx(price)+'. Drag the line to move it.');return}
+    if(a==='OT'){TK.side=TK.side||1;TK.price=price;TK.type=TK.side>0?(price<R.price?'limit':'stop'):(price>R.price?'limit':'stop');openTicket();return}
     if(a==='HL'){addLvl(price);return}
     if(a==='HLX'){LVLS[D.sym]=[];saveLvls();selectLvl(null);return}
     const [s,t]=a.split(',');submit(+s,t,price,q,br);
@@ -1884,7 +2179,7 @@ $('pUp').onclick=()=>{TK.price=snap((TK.price||R.price)+I().tick);$('oprice').va
 $('pDn').onclick=()=>{TK.price=snap((TK.price||R.price)-I().tick);$('oprice').value=fx(TK.price);dirty.ui=dirty.chart=true};
 $('pLast').onclick=()=>{TK.price=snap(R.price);$('oprice').value=fx(TK.price);dirty.ui=dirty.chart=true};
 $$('.tvb').forEach(b=>{
-  b.addEventListener('click',()=>ticketOrder(+b.dataset.side));
+  b.addEventListener('click',()=>b.closest('#mTrade')?openTicket(+b.dataset.side):ticketOrder(+b.dataset.side));   // on a phone Buy / Sell set the order up; the ticket's button sends it
   b.addEventListener('pointerenter',()=>{previewOn=true;dirty.chart=true});
   b.addEventListener('pointerleave',()=>{previewOn=false;dirty.chart=true});
 });
@@ -1893,7 +2188,7 @@ $('ticket').addEventListener('focusout',()=>{previewOn=false;dirty.chart=true});
 
 /* ---------- TradingView order panel: fields ---------- */
 const money2=v=>Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-function setPanelMode(m){TK.mode=m;store.set('ppfut.pmode',m);$('ticket').dataset.mode=m;
+function setPanelMode(m){TK.mode=m;store.set('ppfut.pmode',m);$('ticket').dataset.mode=isPhone()?'tv':m;
   $$('#pmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));previewOn=false;dirty.chart=dirty.ui=true}
 $('pmode').onclick=e=>{const b=e.target.closest('button');if(b)setPanelMode(b.dataset.m)};
 setPanelMode(TK.mode);
@@ -1902,7 +2197,8 @@ const tvSet=(id,v)=>{const el=$(id);if(el!==document.activeElement)el.value=v};
 function quoteRel(p){const s=TK.side,q=quote(),base=s>0?q.ask:q.bid,t=Math.round((p-base)/I().tick);
   return(s>0?'Ask':'Bid')+(t?(t>0?' + ':' − ')+Math.abs(t):'')}
 function renderTV(){
-  if(!D||TK.mode!=='tv')return;
+  if(!D||!tvOn())return;
+  $('tvPanel').dataset.t=TK.type;
   const s=TK.side,q=quote(),tk=I().tick,tv=tickVal(),n=TK.qty,mk=TK.type==='market';
   $('tvBid').textContent=fx(q.bid);$('tvAsk').textContent=fx(q.ask);$('tvSpr').textContent=(q.ask-q.bid).toFixed(2);
   $$('.tvq .q').forEach(b=>b.classList.toggle('on',+b.dataset.side===s));
@@ -1934,7 +2230,7 @@ function renderTV(){
 }
 const tvTouch=()=>{pvHidden=false;dirty.ui=dirty.chart=true};
 $$('.tvq .q').forEach(b=>b.onclick=()=>{TK.side=+b.dataset.side;tvTouch()});
-$('tvType').onclick=e=>{const b=e.target.closest('button');if(!b||!D)return;
+$('tvType').onclick=e=>{const b=e.target.closest('button');if(!b||!D)return;if(b.id==='tkX'){closeSheet();return}
   const was=TK.type;TK.type=b.dataset.t;
   if(TK.type!=='market'&&(was==='market'||!TK.price))TK.price=snap(R.price);
   if(TK.type==='stoplimit'&&!TK.lmt)TK.lmt=TK.price;
@@ -2040,7 +2336,7 @@ function renderUI(){
   const tv=tickVal(),q=TK.qty;
   $('riskLine').textContent=(TK.slOn?`Risk ${usd(TK.slT*tv*q)}`:'No stop')+(TK.tpOn?` · reward ${usd(TK.tpT*tv*q)}`:'')+(TK.slOn&&TK.tpOn?` · ${(TK.tpT/TK.slT).toFixed(2)}R`:'')+` · ${(TK.slT*tk).toFixed(2)} / ${(TK.tpT*tk).toFixed(2)} pts`;
   $('tickInfo').innerHTML=`Tick 0.25 = ${usd(tv)}<br>Point = ${usd(I().pv)}`;
-  $('mBr').innerHTML=`<span>TP ${TK.tpOn?TK.tpT+'t':'off'}</span><span>SL ${TK.slOn?TK.slT+'t':'off'}</span>`;
+  {const q=quote();$$('.qBid').forEach(e=>e.textContent=fx(q.bid));$$('.qAsk').forEach(e=>e.textContent=fx(q.ask))}
   renderTV();
   const bt=D.bars[Math.min(R.bi,D.bars.length-1)][0]+Math.min(R.si,3)*15;
   $('clock').innerHTML='<b>'+(R.bi>=D.bars.length?'End · ':'')+hhmm(bt)+' ET</b><small>'+calDate(bt)+'</small>';   // the calendar day: 6 PM Thursday reads Thu, though it is Friday's session
@@ -2053,8 +2349,8 @@ function renderUI(){
   const mp=$('mPos');
   if(P.q){
     mp.classList.add('show');
-    mp.innerHTML=`<b class="${P.q>0?'up':'dn'}">${P.q>0?'LONG':'SHORT'} ${Math.abs(P.q)}</b><span>@ ${fx(P.avg)}</span><b class="${op>=0?'up':'dn'}">${usd(op,true)}</b>`+
-      `<button data-sheet="order" class="${tp?'up':''}">TP ${tp?fx(tp.price):'+'}</button><button data-sheet="order" class="${sl?'dn':''}">SL ${sl?fx(sl.price):'+'}</button><button class="qp-x" data-exit="1">Close</button>`;
+    mp.innerHTML=`<b class="${P.q>0?'up':'dn'}">${P.q>0?'LONG':'SHORT'} ${Math.abs(P.q)}</b><span class="at">@ ${fx(P.avg)}</span><b class="${op>=0?'up':'dn'}">${usd(op,true)}</b>`+
+      `<button data-pr="TP" class="${tp?'up':''}">TP ${tp?fx(tp.price):'+'}</button><button data-pr="SL" class="${sl?'dn':''}">SL ${sl?fx(sl.price):'+'}</button><button class="qp-x" data-exit="1">Close</button>`;
   }else mp.classList.remove('show');
 }
 $('posBox').addEventListener('click',e=>{
@@ -2066,7 +2362,8 @@ $('posBox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.
 $('mPos').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.exit){flattenNow('Exit at market');return}
-  if(b.dataset.sheet)openSheet(b.dataset.sheet);
+  const tag=b.dataset.pr;if(!tag)return;
+  if((tag==='TP'?posTP():posSL())||setProtect(tag,protectAt(tag)))toast('Drag the '+tag+' line on the chart to move it');
 });
 function renderOrders(){
   $('ordBox').innerHTML=ORD.length?'<table>'+ORD.map(o=>`<tr><td class="${o.side>0?'up':'dn'}">${o.side>0?'BUY':'SELL'} ${o.qty}</td><td>${o.tag||(o.type==='limit'?'LMT':o.type==='stoplimit'?'STP LMT '+fx(o.lmt):'STP')}${o.br?` <span class="mute">${o.br.tp?'+TP':''}${o.br.sl?'+SL':''}</span>`:''}</td><td>${fx(o.price)}</td><td><button class="x" data-c="${o.id}">✕</button></td></tr>`).join('')+'</table>':'None';
@@ -2113,15 +2410,17 @@ $('lCenter').onclick=()=>{ladder.center=null;dirty.ladder=true};
 /* ---------- side panel: tabs on desktop, bottom sheet on phones ---------- */
 const SHEET_TITLES={order:'Order ticket',ladder:'DOM · price ladder',orders:'Working orders',trades:'Trade history',account:'Account & rules'};
 function openSheet(sec){
-  const s=$('side');s.dataset.sec=sec;s.classList.add('open');$('sheetBg').classList.add('show');
+  const s=$('side');s.dataset.sec=sec;s.classList.add('open');
+  const dock=sec==='order'&&isPhone();                   // the ticket sits under the chart; everything else slides over it
+  $('app').classList.toggle('tkOpen',dock);$('sheetBg').classList.toggle('show',!dock);$('rail').classList.remove('open');
+  if(dock){pvHidden=false;crossSticky=null}
   $('sheetTitle').textContent=SHEET_TITLES[sec]||'';
   $$('#mNav button').forEach(b=>b.classList.toggle('on',b.dataset.sec===sec));
   if(sec==='ladder'){ladder.center=null}
   previewOn=sec==='order';dirtyAll();
 }
-function closeSheet(){$('side').classList.remove('open');$('sheetBg').classList.remove('show');$$('#mNav button').forEach(b=>b.classList.remove('on'));previewOn=false;dirty.chart=true}
+function closeSheet(){$('side').classList.remove('open');$('app').classList.remove('tkOpen');$('sheetBg').classList.remove('show');$$('#mNav button').forEach(b=>b.classList.remove('on'));previewOn=false;dirty.chart=true}
 $('mNav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=$('side');if(s.classList.contains('open')&&s.dataset.sec===b.dataset.sec)closeSheet();else openSheet(b.dataset.sec)};
-$('mBr').onclick=()=>openSheet('order');
 $('sheetClose').onclick=closeSheet;$('sheetBg').onclick=closeSheet;
 // swipe the sheet down to close it
 (()=>{let y0=null;const head=$('sheetHead');
@@ -2156,13 +2455,29 @@ const baseHex=c=>c.slice(0,7),alphaOf=c=>c.length>7?parseInt(c.slice(7,9),16)/25
 const withAlpha=(c,a)=>baseHex(c)+(a>=.995?'':Math.round(a*255).toString(16).padStart(2,'0'));
 function addLvl(price){
   const L={id:'lv'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),price,color:lastLvlStyle.color,width:lastLvlStyle.width,style:lastLvlStyle.style,text:''};
-  curLvls().push(L);saveLvls();setPlaceLvl(false);selectLvl(L);
+  curLvls().push(L);saveLvls();setTool('cross');selectLvl(L);
 }
-function setPlaceLvl(on){placeLvl=on;$$('.lvlBtn').forEach(b=>b.classList.toggle('on',on));cv.style.cursor=on?'copy':'crosshair';
-  if(on)toast(coarse()?'Tap the chart where the line goes':'Click the chart where the line goes')}
+const TOOL_TIP={trend:'Drag from one point to the other',hline:'the chart where the line goes',fib:'Drag from the start of the move to its end',rect:'Drag a box over the zone',long:'the chart at your entry price',short:'the chart at your entry price',ruler:'Drag from one point to another',zoom:'Drag a box over the area to zoom into'};
+function setTool(t){
+  const again=t===TOOL;TOOL=again&&t!=='cross'?'cross':t;PEND=null;$('rail').classList.remove('open');
+  $$('.toolBtn').forEach(b=>b.classList.toggle('on',b.dataset.tool===TOOL));$('bDraw').classList.toggle('on',TOOL!=='cross'&&TOOL!=='zoom');
+  dirty.chart=true;if(TOOL==='cross')return;
+  crossSticky=null;MEAS=null;if(selLvl)selectLvl(null);
+  const tip=TOOL_TIP[TOOL];toast(tip.startsWith('the ')?(coarse()?'Tap ':'Click ')+tip:tip);
+}
+$$('.toolBtn').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+$('bDraw').onclick=()=>{if(TOOL!=='cross'&&TOOL!=='zoom'){setTool('cross');return}$('rail').classList.toggle('open')};
+document.addEventListener('pointerdown',e=>{if(!$('rail').contains(e.target)&&!$('bDraw').contains(e.target))$('rail').classList.remove('open')});
+$('bClearD').onclick=()=>{
+  $('rail').classList.remove('open');const n=curDraws().length+curLvls().length;if(!n){toast('No drawings on '+D.sym);return}
+  if(!confirm('Remove all '+n+' drawing'+(n>1?'s':'')+' on '+D.sym+'?'))return;
+  LVLS[D.sym]=[];DRAWS[D.sym]=[];saveLvls();selectLvl(null);
+};
+$('lvTrade').onclick=()=>{if(selLvl&&selLvl.t)tradeFromShape(selLvl)};
 function selectLvl(L){selLvl=L;if(!L)$('lvPal').hidden=true;renderLvlBar();dirty.chart=true}
 function renderLvlBar(){
   const L=selLvl,bar=$('lvlBar');bar.hidden=!L;if(!L)return;
+  bar.classList.toggle('pos',!!L.t&&isPos(L));bar.classList.toggle('notext',!!L.t);
   bar.querySelector('.sw').style.background=L.color;
   bar.querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',+b.dataset.w===L.width));
   bar.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===L.style));
@@ -2171,7 +2486,7 @@ function renderLvlBar(){
 function styleLvl(patch){if(!selLvl)return;Object.assign(selLvl,patch);
   lastLvlStyle={color:selLvl.color,width:selLvl.width,style:selLvl.style};store.set('ppfut.lvlStyle',lastLvlStyle);
   saveLvls();renderLvlBar();dirty.chart=true}
-function deleteLvl(){if(!selLvl||!D)return;LVLS[D.sym]=curLvls().filter(x=>x!==selLvl);saveLvls();selectLvl(null)}
+function deleteLvl(){if(!selLvl||!D)return;LVLS[D.sym]=curLvls().filter(x=>x!==selLvl);DRAWS[D.sym]=curDraws().filter(x=>x!==selLvl);saveLvls();selectLvl(null)}
 function openPal(){
   const p=$('lvPal'),L=selLvl;if(!L)return;
   if(!p.hidden){p.hidden=true;return}
@@ -2180,7 +2495,8 @@ function openPal(){
     `<div class="row"><span>Custom</span><input type="color" id="lvCustom" value="${cur}"><span>Opacity</span><input type="range" id="lvAlpha" min="10" max="100" value="${Math.round(a*100)}"></div>`;
   p.hidden=false;
   const wrap=$('chartWrap').getBoundingClientRect(),b=$('lvColor').getBoundingClientRect();
-  p.style.left=Math.max(4,Math.min(b.left-wrap.left,wrap.width-p.offsetWidth-4))+'px';p.style.top=(b.bottom-wrap.top+6)+'px';
+  p.style.left=Math.max(4,Math.min(b.left-wrap.left,wrap.width-p.offsetWidth-4))+'px';
+  const below=b.bottom-wrap.top+6;p.style.top=Math.max(4,below+p.offsetHeight<wrap.height?below:b.top-wrap.top-p.offsetHeight-6)+'px';
   $('lvCustom').oninput=e=>styleLvl({color:withAlpha(e.target.value,alphaOf(selLvl.color))});
   $('lvAlpha').oninput=e=>styleLvl({color:withAlpha(selLvl.color,e.target.value/100)});
 }
@@ -2194,14 +2510,13 @@ $('lvlBar').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>styleLvl({styl
 $('lvText').addEventListener('input',()=>{if(selLvl){selLvl.text=$('lvText').value.trim();saveLvls();dirty.chart=true}});
 $('lvText').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape')e.target.blur()});
 $('lvDel').onclick=deleteLvl;
-$$('.lvlBtn').forEach(b=>b.onclick=()=>setPlaceLvl(!placeLvl));
 document.addEventListener('pointerdown',e=>{const p=$('lvPal');if(!p.hidden&&!p.contains(e.target)&&!$('lvColor').contains(e.target))p.hidden=true});
 document.addEventListener('keydown',e=>{
   if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;
   if(e.altKey&&e.key.toLowerCase()==='h'&&D){e.preventDefault();
     const g=geom(),y=mouse&&mouse.x<g.w?mouse.y:yOf(g,R.price);addLvl(snap(priceAt(g,y)));return}
   if(selLvl&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();deleteLvl();return}
-  if(e.key==='Escape'){if(placeLvl)setPlaceLvl(false);if(selLvl)selectLvl(null)}
+  if(e.key==='Escape'){MEAS=null;setTool('cross');if(selLvl)selectLvl(null)}
 });
 function paintSound(){$$('.sndBtn').forEach(b=>{b.querySelector('use').setAttribute('href',SOUND?'#i-sound':'#i-mute');b.classList.toggle('on',SOUND);b.title=SOUND?'Spoken "Order filled" is on':'Fill sound is off'})}
 $$('.sndBtn').forEach(b=>b.onclick=()=>{SOUND=!SOUND;store.set('ppfut.sound',SOUND);paintSound();if(SOUND){lastSay=0;sayFilled()}});
@@ -2211,10 +2526,21 @@ $('bStep').onclick=()=>{playing=false;updatePlayBtn();stepOnce()};
 $('bNext').onclick=()=>{playing=false;updatePlayBtn();nextCandle()};
 /** The evening start times belong to the evening before the chosen date: say which. */
 function labelStarts(){
-  const d=$('selDate').value;if(!d)return;const ev=eveOf(d);
-  for(const o of $('selStart').options)if(o.dataset.ev)o.textContent=o.textContent.replace(/^(\d+:\d+ PM)( \w{3})? \(.*$/,'$1 '+ev+' ('+o.dataset.ev+', night before)');
+  const d=$('selDate').value;if(!d)return;const ev=d==='blind'?'':eveOf(d);
+  for(const o of $('selStart').options)if(o.dataset.ev)o.textContent=o.textContent.replace(/^(\d+:\d+ PM)( \w{3})? \(.*$/,'$1'+(ev?' '+ev:'')+' ('+o.dataset.ev+', night before)');
 }
-const reload=()=>{labelStarts();paintSess();return loadSession($('selSym').value,$('selDate').value,$('selStart').value)};
+const reload=()=>{labelStarts();paintSess();return loadSession($('selSym').value,BLIND||$('selDate').value,$('selStart').value)};
+/** A random day with its date hidden everywhere until the session ends. Never the day already up. */
+function randomDay(){
+  const all=MAN.symbols[$('selSym').value].dates.map(d=>d.date),seen=store.get('ppfut.seen',[]);
+  let pool=all.filter(d=>!seen.includes(d)&&!(D&&D.date===d));
+  if(!pool.length){store.set('ppfut.seen',[]);pool=all.filter(d=>!(D&&D.date===d))}
+  if(!pool.length)pool=all;
+  BLIND=pool[Math.floor(Math.random()*pool.length)];
+  store.set('ppfut.seen',[...store.get('ppfut.seen',[]),BLIND]);
+  $('selDate').value='blind';if($('sessDlg').open)$('sessDlg').close();
+  return reload().then(()=>toast('Random day loaded. The date shows when the session ends.','',4000));
+}
 /* ---------- phone layout: contract / day / start move into a labelled sheet ---------- */
 function paintSess(){
   const sym=$('selSym').value;
@@ -2224,6 +2550,7 @@ function paintSess(){
 }
 function placeControls(){
   const ph=isPhone();
+  $('ticket').dataset.mode=ph?'tv':TK.mode;if(!ph)$('app').classList.remove('tkOpen');
   const mv=(ids,to)=>{const t=$(to);for(const id of ids){const e=$(id);if(e&&e.parentNode!==t)t.appendChild(e)}};
   if(ph){mv(['selSym'],'slotSymM');mv(['selDate','selStart','btnRandom'],'slotDayM');mv(['lblPause'],'slotPauseM')}
   else{if($('sessDlg').open)$('sessDlg').close();mv(['selSym'],'slotSym');mv(['selDate','btnRandom','selStart'],'slotDay');mv(['lblPause'],'slotPause')}
@@ -2246,9 +2573,13 @@ for(const d of[$('introDlg'),$('sessDlg')])d.addEventListener('click',e=>{if(e.t
 $('bRestart').onclick=reload;
 $('seGo').onclick=continueNext;
 $('seStay').onclick=hideSessEnd;
-$('selSym').onchange=()=>{fillDates();reload()};
-$('selDate').onchange=$('selStart').onchange=reload;
-$('btnRandom').onclick=()=>{const opts=[...$('selDate').options];$('selDate').value=opts[Math.floor(Math.random()*opts.length)].value;reload()};
+$('selSym').onchange=()=>{const was=BLIND;fillDates();
+  if(was){const ok=MAN.symbols[$('selSym').value].dates.some(d=>d.date===was);if(ok)$('selDate').value='blind';else BLIND=null}
+  if(!BLIND&&$('selDate').value==='blind')$('selDate').selectedIndex=1;
+  reload()};
+$('selDate').onchange=()=>{if($('selDate').value==='blind')randomDay();else{BLIND=null;reload()}};
+$('selStart').onchange=reload;
+$('btnRandom').onclick=$('mRandom').onclick=randomDay;
 $('bFlat').onclick=()=>{if(D){flattenNow('Exit at market');cancelAll()}};
 $('bRev').onclick=reversePos;
 $('bCancel').onclick=cancelAll;
@@ -2266,13 +2597,26 @@ const ACCT_NOTES={
   custom:'Your own numbers. Changing any field below makes the account Custom.'
 };
 function fillRuleFields(src){for(const[k,v]of Object.entries(sIds))$(k).value=src[v];$('sTrail').value=src.trail}
-function acctNote(){$('sAcctNote').textContent=ACCT_NOTES[$('sAcct').value]+(($('sAcct').value!=='custom')?' Figures from third-party 2026 summaries of Apex rules: check them against your account.':'')}
+function acctNote(){paintQuick();$('sAcctNote').textContent=ACCT_NOTES[$('sAcct').value]+(($('sAcct').value!=='custom')?' Figures from third-party 2026 summaries of Apex rules: check them against your account.':'')}
 $$('.setBtn').forEach(b=>b.onclick=()=>{
   fillRuleFields(SET);$('sAcct').value=SET.acct;$('sFlat').checked=SET.flat;acctNote();$('dlg').showModal();
 });
 $('sAcct').onchange=()=>{const k=$('sAcct').value;if(ACCOUNTS[k])fillRuleFields({...SET,...presetOf(k)});acctNote()};
 // editing a preset's own numbers turns it into a custom account
 ['sStart','sTarget','sDd','sMax','sTrail'].forEach(id=>$(id).addEventListener('input',()=>{if($('sAcct').value!=='custom'){$('sAcct').value='custom';acctNote()}}));
+function paintQuick(){
+  const k=$('sAcct').value,cus=k==='custom',size=cus?null:k.slice(1),tr=cus?($('sTrail').value==='eod'?'e':'i'):k[0],dl=+$('sDaily').value||0;
+  $$('#qSize button').forEach(b=>b.classList.toggle('on',b.dataset.v===size));
+  $$('#qTrail button').forEach(b=>b.classList.toggle('on',b.dataset.v===tr));
+  $$('#qDaily button').forEach(b=>b.classList.toggle('on',+b.dataset.v===dl));
+}
+const curTrail=()=>{const k=$('sAcct').value;return k==='custom'?($('sTrail').value==='eod'?'e':'i'):k[0]};
+const curSize=()=>{const k=$('sAcct').value;return k==='custom'?(+$('sStart').value>=50000?'50':'25'):k.slice(1)};
+const pickAcct=(size,tr)=>{const dl=$('sDaily').value;$('sAcct').value=tr+size;$('sAcct').onchange();$('sDaily').value=dl;paintQuick()};
+$$('#qSize button').forEach(b=>b.onclick=()=>pickAcct(b.dataset.v,curTrail()));
+$$('#qTrail button').forEach(b=>b.onclick=()=>pickAcct(curSize(),b.dataset.v));
+$$('#qDaily button').forEach(b=>b.onclick=()=>{$('sDaily').value=b.dataset.v;paintQuick()});
+$('sDaily').addEventListener('input',paintQuick);
 $('dCancel').onclick=()=>$('dlg').close();
 $('dSave').onclick=()=>{
   const before={acct:SET.acct,start:SET.start,dd:SET.dd,trail:SET.trail,target:SET.target};
@@ -2307,6 +2651,134 @@ document.addEventListener('keydown',e=>{
 /* ====================================================================
  * Main loop
  * ==================================================================== */
+/* ====================================================================
+ * Mamba drill. futures/mamba.json holds Kobe824Mamba's #mnq-levels posts
+ * (copied from Discord) and his own MNQ fills. On those days the replay draws
+ * his lines from the minute he posted and stops at each decision a trader faces
+ * at them. You answer Enter / Wait / Skip; the result is shown when the replay
+ * gets there, never before. Everything is worked out from the recorded bars.
+ * ==================================================================== */
+let MB={calls:{},on:store.get('ppfut.mamba',1),day:null,ev:[],k:0,score:store.get('ppfut.mbScore',{right:0,n:0}),pending:[]};
+const MB_STOP=25;
+const mbDay=(sym,date)=>(sym==='MNQ'||sym==='NQ')?MB.calls[date]||null:null;
+async function mbLoad(){
+  try{const j=await getJson('futures/mamba.json');for(const d of j.days)MB.calls[d.date]=d}catch(e){}
+}
+const hm=t=>hhmm(t);
+function mbOutcome(j0,entry,dir,target,end){
+  // fill bar judged by its close (we can't see inside it), then bar by bar: stop first on a tie
+  const B=D.bars;const f=B[j0];
+  if(dir>0?f[4]<=entry-MB_STOP:f[4]>=entry+MB_STOP)return{r:'L',j:j0};
+  if(dir>0?f[4]>=target:f[4]<=target)return{r:'W',j:j0};
+  for(let j=j0+1;j<B.length&&tradingDate(B[j][0])===D.date&&hm(B[j][0])<end;j++){
+    const b=B[j];
+    if(dir>0?b[3]<=entry-MB_STOP:b[2]>=entry+MB_STOP)return{r:'L',j};
+    if(dir>0?b[2]>=target:b[3]<=target)return{r:'W',j};
+  }
+  return{r:'-',j:null};
+}
+function mbSetup(){
+  MB.day=null;MB.ev=[];MB.k=0;MB.pending=[];MB.ask=false;$('mbCard').hidden=true;
+  const d=D&&mbDay(D.sym,D.date);
+  $('bMamba').hidden=!(D&&(D.sym==='MNQ'||D.sym==='NQ')&&Object.keys(MB.calls).length);
+  $('bMamba').classList.toggle('on',!!MB.on);
+  if(!d)return;
+  MB.day=d;
+  const B=D.bars,J=[];
+  for(let j=0;j<B.length;j++)if(tradingDate(B[j][0])===D.date){const h=hm(B[j][0]);if(h>=d.posted&&h<'16:00')J.push(j)}
+  if(!J.length)return;
+  const ev=[];const add=(j,o)=>ev.push({j,...o});
+  MB.postT=B[J[0]][0];
+  add(J[0],{k:'post'});
+  const after=[d.posted,'09:35',d.data||''].sort().pop();
+  for(const [side,lv,dir] of [['Over',d.over,1],['Under',d.under,-1]]){
+    const e=lv[0],tgt=lv[1];
+    // first touch
+    let jt=-1;for(let n=0;n<J.length;n++){const b=B[J[n]],pc=n?B[J[n-1]][4]:null;
+      if((b[3]<=e&&b[2]>=e)||(pc!=null&&((pc<e&&b[3]>e)||(pc>e&&b[2]<e)))){jt=J[n];break}}
+    if(jt>=0)add(jt,{k:'touch',side,dir,lv,out:mbOutcome(jt,e,dir,tgt,'12:00'),entry:e});
+    // first 1-minute close through it, once the open (and any data release) is out of the way
+    let jc=-1;for(const j of J)if(hm(B[j][0])>=after&&(dir>0?B[j][4]>e:B[j][4]<e)){jc=j;break}
+    if(jc>=0){const c=B[jc][4],past=Math.abs(c-e),room=Math.abs(tgt-e),late=dir>0?c>=tgt:c<=tgt;
+      add(jc,{k:'confirm',side,dir,lv,past,room,late,entry:c,out:late?{r:'-',j:null}:mbOutcome(Math.min(jc+1,B.length-1),c,dir,tgt,'12:00')})}
+    // targets, and the pullback to PT1 after PT2 prints
+    let j1=-1,j2=-1;for(const j of J){const b=B[j];if(j1<0&&(dir>0?b[2]>=lv[1]:b[3]<=lv[1]))j1=j;if(dir>0?b[2]>=lv[2]:b[3]<=lv[2]){j2=j;break}}
+    if(j1>=0)add(j1,{k:'pt',side,n:1,p:lv[1]});
+    if(j2>=0){add(j2,{k:'pt',side,n:2,p:lv[2]});
+      for(let j=j2+1;j<Math.min(B.length,j2+60);j++){if(tradingDate(B[j][0])!==D.date)break;const b=B[j];
+        if(dir>0?b[3]<=lv[1]+5:b[2]>=lv[1]-5){add(j,{k:'pull',side,dir,lv,entry:lv[1],out:mbOutcome(j,lv[1],dir,lv[1]+dir*40,'13:00')});break}}}
+  }
+  for(const x of d.entries||[]){if(x.time>='17:00')continue;const j=J.find(j=>hm(B[j][0])>=x.time);if(j!=null)add(j,{k:'his',x})}
+  ev.sort((a,b)=>a.j-b.j);
+  MB.ev=ev;
+  // anything before where this replay starts has already happened
+  while(MB.k<ev.length&&ev[MB.k].j<R.bi)MB.k++;
+  if(MB.on&&R.bi<=J[0])toast(`Mamba posted MNQ levels on this day at ${mb12(d.posted)} ET. His lines appear then, and the replay stops at each decision.`,'',6000);
+}
+const mb12=h=>{let [a,b]=h.split(':').map(Number);return (a%12||12)+':'+String(b).padStart(2,'0')+(a<12?' AM':' PM')};
+const mbT=j=>mb12(hm(D.bars[j][0]));
+function mbTick(){
+  if(!MB.day||!MB.on)return;
+  const c=$('mbCard');
+  if(!c.hidden){if(MB.ask)return;c.hidden=true}      // an unanswered question holds everything; a note just goes away
+  // results of earlier answers, once the replay has reached them
+  for(const p of MB.pending.slice())if(p.e.out.j!=null&&R.bi>p.e.out.j||p.e.out.j==null&&R.bi>=D.bars.length){MB.pending=MB.pending.filter(x=>x!==p);mbReveal(p);return}
+  while(MB.k<MB.ev.length&&MB.ev[MB.k].j<R.bi){const e=MB.ev[MB.k++];mbFire(e);if(!c.hidden)break}
+}
+function mbFire(e){
+  const d=MB.day;
+  if(e.k==='post'){toast(`Mamba ${mb12(d.posted)}: Over ${d.over.join(' → ')} · Under ${d.under.join(' → ')}`,'',8000);dirty.chart=true;return}
+  if(e.k==='pt'){toast(`${e.side} PT${e.n} ${fx(e.p)} hit at ${mbT(e.j)}`,'',4500);return}
+  if(e.k==='his'){const x=e.x;toast(`Mamba's own trade (${x.src}, ${mb12(x.time)}): ${x.side} ${x.price}${x.note?' · '+x.note:''}`,'warn',9000);say('Mamba entered.',true);return}
+  // a decision: stop and ask
+  playing=false;updatePlayBtn();
+  const lvl=`his ${e.side} line ${fx(e.lv[0])}`,goal=`PT1 ${fx(e.lv[1])}`;
+  let t,body;
+  if(e.k==='touch'){t=`Price just reached ${lvl}`;body=`First touch, ${mbT(e.j)}. ${e.dir>0?'Long':'Short'} here? ${goal} is ${Math.abs(e.lv[1]-e.lv[0]).toFixed(0)} pts away.`}
+  else if(e.k==='confirm'){t=`A 1-minute candle closed ${e.dir>0?'above':'below'} ${lvl}`;
+    body=e.late?`It closed at ${fx(e.entry)}, already past ${goal}. Enter here?`
+      :`Close ${fx(e.entry)} at ${mbT(e.j)}: ${e.past.toFixed(0)} pts past the line, ${Math.abs(e.lv[1]-e.entry).toFixed(0)} pts left to ${goal}. Enter at the close?`}
+  else{t=`Pullback to ${e.side} PT1 ${fx(e.lv[1])}`;body=`Both targets printed; price came back to PT1 at ${mbT(e.j)}. ${e.dir>0?'Long':'Short'} here for a +40 pts push?`}
+  mbCard(t,body+` <span class="mute">Stop ${MB_STOP} pts.</span>`,[['Enter','go','E'],['Wait','','W'],['Skip','','S']],a=>{
+    MB.pending.push({e,a});
+    const tip=mbTip(e);
+    mbCard(a==='E'?'Noted: you\'d enter':'Noted: you\'d stay out',tip+' The result shows when the replay gets there.',[['Keep playing','go','']],()=>{$('mbCard').hidden=true;playing=true;updatePlayBtn()});
+  });
+}
+function mbTip(e){
+  if(e.k==='touch')return 'From his last 13 days: the first touch of his line lost more than it won (about 8 wins, 15 losses). He waits for the open to pick a side and enters at 9:34–9:35 or after the data release.';
+  if(e.k==='confirm')return e.late?'Once PT1 has printed the move is gone. Wait for the pullback to PT1 instead.'
+    :(e.past>e.room/2?'More than halfway to PT1 is a chase. Skip it or wait for a pullback.':'A close through the line after the open, less than halfway to PT1: that\'s the playbook entry (9 wins, 5 losses over his last 13 days).');
+  return 'It worked when the pullback held above his original entry line (below it for shorts), and failed more often when it didn\'t.';
+}
+function mbReveal(p){
+  const e=p.e,o=e.out,right=(p.a==='E')===(o.r==='W');
+  MB.score.n++;if(right)MB.score.right++;store.set('ppfut.mbScore',MB.score);
+  const what=o.r==='W'?`it reached the target at ${mbT(o.j)} before a ${MB_STOP}-pt stop`:o.r==='L'?`it hit a ${MB_STOP}-pt stop at ${mbT(o.j)} before the target`:'it never reached the target or the stop';
+  const was=p.a==='E'?'enter':'stay out';
+  playing=false;updatePlayBtn();
+  mbCard(right?'✓ Right call':'✗ Not this time',`Your ${mbT(e.j)} call was to <b>${was}</b> at ${lvlName(e)}: ${what}.`,[['Keep playing','go','']],()=>{$('mbCard').hidden=true;playing=true;updatePlayBtn()});
+}
+const lvlName=e=>e.k==='pull'?`${e.side} PT1`:`${e.side} ${fx(e.lv[0])}`;
+function mbCard(t,body,btns,cb){
+  const c=$('mbCard');MB.ask=btns.length>1;
+  c.innerHTML=`<h4>${t}</h4><p>${body}</p><div class="mb-btns">${btns.map(([l,cl,v])=>`<button class="${cl}" data-v="${v}">${l}</button>`).join('')}</div><div class="mb-foot">Mamba drill · ${MB.score.right}/${MB.score.n} right so far</div>`;
+  c.hidden=false;
+  c.querySelectorAll('button').forEach(b=>b.onclick=()=>cb(b.dataset.v));
+}
+function mbDraw(g,tags){
+  const d=MB.day;if(!MB.on||!d||!MB.postT||nowT()<MB.postT)return;
+  const L=[[d.over[0],'Over',1,0],[d.over[1],'PT1',1,1],[d.over[2],'PT2',1,1],[d.under[0],'Under',-1,0],[d.under[1],'PT1',-1,1],[d.under[2],'PT2',-1,1]];
+  for(const [p,name,dir,dash] of L){
+    const y=yOf(g,p);if(y<-4||y>g.h+4)continue;const col=dir>0?'#22ab94':'#f7525f',yy=Math.round(y)+.5;
+    cx.strokeStyle=col;cx.lineWidth=dash?1:2;cx.setLineDash(dash?[6,4]:[]);cx.beginPath();cx.moveTo(0,yy);cx.lineTo(g.w,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1;
+    cx.font=FONT();cx.fillStyle=col;cx.textAlign='left';cx.textBaseline='bottom';cx.fillText('Mamba '+name+' '+fx(p),8,yy-3);
+    tags.push({price:p,color:col});
+  }
+}
+$('bMamba').onclick=()=>{MB.on=MB.on?0:1;store.set('ppfut.mamba',MB.on);$('bMamba').classList.toggle('on',!!MB.on);if(!MB.on){$('mbCard').hidden=true;MB.ask=false}dirty.chart=true;
+  toast(MB.on?'Mamba levels and drill on':'Mamba levels off')};
+
 function frame(ts){
   const dt=Math.min(120,(ts-lastTs)||16)/1000;lastTs=ts;
   if(playing&&D){
@@ -2337,14 +2809,16 @@ function frame(ts){
   // futures.html#sym=MES opens on that contract (the Game Plan page links here with its levels)
   const want=new URLSearchParams(location.hash.slice(1)).get('sym');
   if(want&&syms.includes(want)&&INSTR[want])$('selSym').value=want;
+  await mbLoad();
   fillDates();
-  if(!$('selDate').options.length){$('loading').textContent='No practice-ready days recorded yet. Run node tools/record-futures.mjs.';return}
+  if($('selDate').options.length>1)$('selDate').selectedIndex=1;
+  if($('selDate').options.length<2){$('loading').textContent='No practice-ready days recorded yet. Run node tools/record-futures.mjs.';return}
   await reload();
   renderTrades();
   if(!store.get('ppfut.intro',0))showIntro();
   requestAnimationFrame(frame);
   // test hook: lets the page be driven from the browser console
-  window.__fut={get lvls(){return curLvls()},get selLvl(){return selLvl},get state(){return{D,R,P,ORD,ACC,SET,TF,TK,PAL,HIST,LOCK,ALERT,DAY}},addAlert:p=>{PAL.push({id:'t'+Math.random(),price:p});dirty.chart=true},resetAccount,stepOnce,submit,flattenNow,nextCandle,loadSession,setProtect,removeProtect,openSheet,closeSheet,sayFilled,get SER(){return SER},get HIT(){return HIT}};
+  window.__fut={get lvls(){return curLvls()},get selLvl(){return selLvl},get state(){return{D,R,P,ORD,ACC,SET,TF,TK,PAL,HIST,LOCK,ALERT,DAY}},addAlert:p=>{PAL.push({id:'t'+Math.random(),price:p});dirty.chart=true},resetAccount,stepOnce,submit,flattenNow,nextCandle,loadSession,setProtect,removeProtect,openSheet,closeSheet,sayFilled,get SER(){return SER},get HIT(){return HIT},get draws(){return curDraws()},get view(){return view},get cross(){return crossSticky||mouse},get blind(){return BLIND},get tool(){return TOOL},setTool,randomDay,geom};
 })();
 })();
 </script>

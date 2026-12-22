@@ -198,6 +198,16 @@ h3.sp{margin-top:18px}
 .chips button{min-height:34px;font-size:11.5px;font-family:var(--mono);padding:0 10px;font-weight:500}
 .chips button.on{border-color:var(--acc);color:var(--text);background:rgba(41,98,255,.14)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.qs{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.qs>span{font-size:10.5px;color:var(--dim2);text-transform:uppercase;letter-spacing:.9px;font-weight:600}
+.qchips{display:flex;gap:6px}
+.qchips button{flex:1;min-height:40px;font-weight:600}
+.qchips button.on{background:rgba(41,98,255,.2);border-color:var(--acc);color:var(--text)}
+.kh #mRandom{display:none}
+@media(max-width:899px){.kh #mRandom{display:inline-flex;flex-direction:column;gap:2px;width:48px;color:#5b8cff}.kh #mRandom small{font-size:10.5px;font-weight:600;line-height:1}.kh #helpBtn{display:none}}
+#pickHelp{width:100%;min-height:44px;margin-top:10px}
+details.more{margin-top:14px;border-top:1px solid var(--line2);padding-top:10px}
+details.more>summary{cursor:pointer;color:var(--dim);font-size:13px;padding:6px 0}
 .grid2 label{font-size:10.5px;color:var(--dim2);text-transform:uppercase;letter-spacing:.9px;font-weight:600}
 .grid2 label span{display:block;margin-bottom:5px}
 .quote{background:var(--p2);border:1px solid var(--line2);border-radius:9px;padding:11px;margin-top:11px}
@@ -718,6 +728,7 @@ th{border-color:var(--line2);color:var(--dim);letter-spacing:.4px}
   <span class="kh-chg" id="chg">—</span>
   <div class="ohlc kh-desk" id="ohlc"></div>
   <div class="kh-clk"><b id="clk">9:45</b><small><span id="sub">5m · live</span><span id="sess"></span></small></div>
+  <button class="kh-ib" id="mRandom" type="button" title="Load a random recorded day"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 7h3.7c2.1 0 3.3.9 4.5 2.7l2.1 3.2c1.2 1.8 2.4 2.6 4.5 2.6h2.2M3.5 17h3.7c2.1 0 3.3-.9 4.5-2.7M17.3 4.3 20.5 7l-3.2 2.4M17.3 12.8l3.2 2.7-3.2 2.4"/></svg><small>Random</small></button>
   <button class="kh-ib wide" id="helpBtn" type="button" title="How this page works"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.4a2.7 2.7 0 1 1 3.5 2.6c-.6.2-.9.7-.9 1.2v.8"/><circle cx="12" cy="17" r=".6"/></svg><span>How it works</span></button>
   <button class="kh-ib wide" id="rulesBtn" type="button" title="Your trading rules"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h4M12 12h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><circle cx="10" cy="12" r="2"/></svg><span>Rules</span></button>
 </div>
@@ -827,6 +838,7 @@ th{border-color:var(--line2);color:var(--dim);letter-spacing:.4px}
   <p class="kd-note">Pick a ticker and a real recorded day. It replays from the 9:30 open, one candle at a time.</p>
   <label class="kd-f">Ticker<span class="kd-col" id="slotTkM"></span></label>
   <div class="kd-f">Day<span class="kd-col" id="slotDayM"></span></div>
+  <button id="pickHelp" type="button">How this page works</button>
   <div class="kd-btns"><button class="pri" id="pickDone" type="button">Done</button></div>
 </dialog>
 <dialog id="introDlg" class="kd">
@@ -3751,7 +3763,12 @@ function paneRules(){
     RULEBOOK.groups.map(g=>'<h5>'+escHtml(g.name)+'</h5>'+g.rules.map(x=>'<p>'+escHtml(x.rule)+(x.why?'<small>'+escHtml(x.why)+'</small>':'')+'</p>').join('')).join('')+'</div>':'';
   return '<div class="seg" id="ron"><button data-v="1" class="'+(r.on?'on':'')+'">Rules on</button><button data-v="0" class="'+(r.on?'':'on')+'">Rules off</button></div>'+
     '<div class="meta tight">'+(r.on?'Every card checks these before it buys. What they refuse, they say why, on the card.':'Nothing is refused. Every breach is still recorded against the trade and the day.')+'</div>'+
-    '<h3 class="sp">The account <i>'+usd(acctLive())+' now</i></h3>'+
+    '<h3 class="sp">Quick setup <i>'+usd(acctLive())+' now</i></h3>'+
+    '<div class="qs"><span>Account</span><div class="qchips" id="qAcct">'+[500,1000,2000,5000].map(v=>'<button data-v="'+v+'" class="'+(RULES.start===v?'on':'')+'">'+usd(v).replace('.00','')+'</button>').join('')+'</div></div>'+
+    '<div class="qs"><span>Daily loss limit</span><div class="qchips" id="qLoss">'+[30,60,100,200].map(v=>'<button data-v="'+v+'" class="'+(RULES.maxLoss===v?'on':'')+'">'+usd(v).replace('.00','')+'</button>').join('')+'</div></div>'+
+    '<div class="meta tight">Account sets the balance to that amount and starts counting from there; every past trade stays in the record.</div>'+
+    '<details class="more"><summary>More rules: risk per trade, fees, replay options</summary>'+
+    '<h3 class="sp">The account</h3>'+
     '<div class="grid2"><label class="rf"><span>Set the account to</span><input class="n" id="r_setbal" type="number" inputmode="decimal" step="10" min="0" value="'+Math.round(acctLive())+'"><small>any amount, any time; the record is kept</small></label>'+
     '<div class="rf"><span>&nbsp;</span><button type="button" id="rSet" style="min-height:42px">Set balance</button></div></div>'+
     '<div class="setup" style="margin-top:8px"><button type="button" id="rZero" style="flex:1">Back to the starting balance</button></div>'+
@@ -3768,10 +3785,17 @@ function paneRules(){
     c('rewind','Allow rewind','Off is hardcore: what happened, happened.')+
     c('blind','Blind days: hide which date it is','On by default. No hindsight; the date is revealed at the bell and in the debrief. Takes effect from the next session.')+
     '<div class="setup" style="margin-top:14px"><button id="rSave" style="flex:1;background:var(--acc);border-color:var(--acc);color:#fff">Save rules</button><button id="rDef">Defaults</button></div>'+
+    '</details>'+
     '<div class="setup"><button id="rRec" style="flex:1">Open the record</button></div>'+
     '<div class="empty">Saved in this browser. The account is whatever it was last set to, plus every recorded practice trade since, net of fees. Set it to what you actually have whenever that changes.</div>'+book;
 }
 function wireRules(){
+  $('qAcct').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v;
+    if(S.pos&&!confirm('A position is open; its result will count against the new balance. Set the account to '+usd(v)+' anyway?'))return;
+    if(!S.pos&&Math.abs(acctLive()-RULES.start)>0.5&&!confirm('Start fresh at '+usd(v)+'? The account is '+usd(acctLive())+' now; every past trade stays in the record.'))return;
+    RULES.start=v;saveRules();setBalance(v,'quick setup');$('pane').dataset.rules='';renderAll();};
+  $('qLoss').onclick=e=>{const b=e.target.closest('button');if(!b)return;RULES.maxLoss=+b.dataset.v;saveRules();
+    log('Daily loss limit set to '+usd(RULES.maxLoss)+'.','hl');$('pane').dataset.rules='';renderAll();};
   $('ron').onclick=e=>{const b=e.target.closest('button');if(!b)return;RULES.on=+b.dataset.v;saveRules();
     log(RULES.on?'Rules on.':'Rules off. Nothing is refused now; every breach is recorded.',RULES.on?'hl':'y');
     $('pane').dataset.rules='';renderAll();};
@@ -4355,6 +4379,7 @@ function placeControls(){
 }
 window.matchMedia('(max-width:899px)').addEventListener('change',placeControls);
 placeControls();
+$('mRandom').onclick=()=>$('sNew').click();
 $('mInst').onclick=()=>{closeSheet();closeGrid();$('pickDlg').showModal();};
 $('pickDone').onclick=()=>$('pickDlg').close();
 /** The guide: once on the first visit, then behind "How it works". */
@@ -4364,6 +4389,7 @@ function showIntro(){
   $('introDlg').showModal();
 }
 $('helpBtn').onclick=showIntro;
+$('pickHelp').onclick=()=>{$('pickDlg').close();showIntro();};
 $('introDlg').addEventListener('close',()=>{try{localStorage.setItem('mpIntro','1');}catch(e){}});
 $('introGo').onclick=()=>$('introDlg').close();
 $('introRules').onclick=()=>{$('introDlg').close();openSheet('rules');};
