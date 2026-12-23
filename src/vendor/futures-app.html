@@ -463,7 +463,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
   </div>
   <div class="grp kh-desk" id="slotDay">
     <select id="selDate" title="Session to replay"></select>
-    <button id="btnRandom" title="A random recorded day, with the date hidden"><svg class="i"><use href="#i-shuffle"/></svg><span class="rl">Random day, date hidden</span></button>
+    <button id="btnRandom" title="A random recorded day"><svg class="i"><use href="#i-shuffle"/></svg><span class="rl">Random day</span></button>
     <select id="selStart" title="Where in the day the replay starts (New York time)">
       <option value="18:00" data-ev="Globex open">6:00 PM (Globex open)</option>
       <option value="19:00" data-ev="Tokyo open">7:00 PM (Tokyo open)</option>
@@ -475,7 +475,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
   </div>
   <span class="kh-px" id="hPx"></span><span class="kh-chg" id="hChg"></span>
   <div class="kh-clk" id="clock"></div>
-  <button class="kh-ib rndM mobile" id="mRandom" title="Load a random day with the date hidden"><svg class="i"><use href="#i-shuffle"/></svg><small>Random</small></button>
+  <button class="kh-ib rndM mobile" id="mRandom" title="Load a random day"><svg class="i"><use href="#i-shuffle"/></svg><small>Random</small></button>
   <button class="kh-ib wide helpBtn desk" title="How this page works"><svg class="i"><use href="#i-help"/></svg><span>How it works</span></button>
   <button class="kh-ib sndBtn kh-desk" title="Spoken &quot;Order filled&quot; on every fill"><svg class="i"><use href="#i-sound"/></svg></button>
   <button class="kh-ib wide setBtn desk" title="Account rules and costs"><svg class="i"><use href="#i-gear"/></svg><span>Rules</span></button>
@@ -669,7 +669,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
   <h3>How futures practice works</h3>
   <p class="kd-note">A real trading day, replayed. Nothing is live and no money is involved.</p>
   <ol>
-    <li><b>Pick a contract and a day.</b> <span id="introPick"></span> <b>Random</b> loads a day with its date hidden. MNQ is the small one: each tick is $0.50.</li>
+    <li><b>Pick a contract and a day.</b> <span id="introPick"></span> <b>Random</b> loads a day you haven't had recently, its real date showing, so you can trade off whatever actually happened that day. MNQ is the small one: each tick is $0.50.</li>
     <li><b>Press <span class="k blue">&#9654; Play</span>.</b> The recorded day replays from your start time. <b>Next bar</b> beside it moves one candle at a time instead. Futures trade nearly around the clock: at the 5 PM close you can carry on into the 6 PM evening session.</li>
     <li><b>Tap <span class="k red">Sell</span> or <span class="k blue">Buy</span>.</b> The order appears on the chart first, as on TradingView. Drag <b>TP</b> and <b>SL</b> off its label to set your target and stop, then press the big button to send it.</li>
     <li><b>Stay inside the account rules.</b> It's scored like a funded-account evaluation: reach the profit target without losing more than the trailing drawdown.</li>
@@ -914,7 +914,7 @@ async function loadManifest(){
 }
 function fillDates(){
   const sym=$('selSym').value,ds=MAN.symbols[sym].dates;
-  $('selDate').innerHTML='<option value="blind">Random day (date hidden)</option>'+ds.slice().reverse().map(d=>`<option value="${d.date}">${longDate(d.date).replace(/, \d{4}$/,'')}${mbDay(sym,d.date)?' · Mamba':''}</option>`).join('');
+  $('selDate').innerHTML='<option value="blind">Random day</option>'+ds.slice().reverse().map(d=>`<option value="${d.date}">${longDate(d.date).replace(/, \d{4}$/,'')}${mbDay(sym,d.date)?' · Mamba':''}</option>`).join('');
 }
 let histCache={};
 async function ensureCtx(sym){
@@ -2530,16 +2530,19 @@ function labelStarts(){
   for(const o of $('selStart').options)if(o.dataset.ev)o.textContent=o.textContent.replace(/^(\d+:\d+ PM)( \w{3})? \(.*$/,'$1'+(ev?' '+ev:'')+' ('+o.dataset.ev+', night before)');
 }
 const reload=()=>{labelStarts();paintSess();return loadSession($('selSym').value,BLIND||$('selDate').value,$('selStart').value)};
-/** A random day with its date hidden everywhere until the session ends. Never the day already up. */
+/** A random day, picked to avoid repeats, loaded with its real date showing --
+ * not hidden, so a known day's own called-out levels can be traded against as
+ * practice. (This used to hide the date until the session ended; it no longer
+ * does, so BLIND itself now only ever gets cleared, never set, here.) */
 function randomDay(){
   const all=MAN.symbols[$('selSym').value].dates.map(d=>d.date),seen=store.get('ppfut.seen',[]);
   let pool=all.filter(d=>!seen.includes(d)&&!(D&&D.date===d));
   if(!pool.length){store.set('ppfut.seen',[]);pool=all.filter(d=>!(D&&D.date===d))}
   if(!pool.length)pool=all;
-  BLIND=pool[Math.floor(Math.random()*pool.length)];
-  store.set('ppfut.seen',[...store.get('ppfut.seen',[]),BLIND]);
-  $('selDate').value='blind';if($('sessDlg').open)$('sessDlg').close();
-  return reload().then(()=>toast('Random day loaded. The date shows when the session ends.','',4000));
+  const d=pool[Math.floor(Math.random()*pool.length)];
+  store.set('ppfut.seen',[...store.get('ppfut.seen',[]),d]);
+  BLIND=null;$('selDate').value=d;if($('sessDlg').open)$('sessDlg').close();
+  return reload().then(()=>toast('Random day loaded: '+longDate(d),'',4000));
 }
 /* ---------- phone layout: contract / day / start move into a labelled sheet ---------- */
 function paintSess(){
