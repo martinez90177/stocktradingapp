@@ -3,9 +3,10 @@
 //
 //   node tools/mamba-add.mjs status
 //   node tools/mamba-add.mjs morning 2026-12-14 09:27 --over 26700,26747.25,26815 --under 26600,26540,26500
-//   node tools/mamba-add.mjs evening 2026-12-22 17:57 --levels 27663,27797 --setup 27946.5,28017.75 --note "..."
+//   node tools/mamba-add.mjs evening 2026-12-22 17:57 --title "MNQ levels for tonight:" --levels 27663,27797 --setup 27946.5,28017.75 --note "..."
 //   node tools/mamba-add.mjs allhit 2026-12-23 09:42
 //
+// A night post counts only if it opens with "MNQ levels for tonight"; --title is its first line, word for word.
 // Dates are the day he posted, times are Eastern, 24-hour. A post already saved is left
 // alone; one saved with different numbers is refused unless --replace is given.
 import fs from 'node:fs';
@@ -63,6 +64,7 @@ if (cmd === 'allhit') {
   Object.assign(d, { posted: time, over, under });
 } else {
   if (wd === 6 || wd === 5) die('he has no evening session to post for on a Friday or Saturday');
+  if (!/^MNQ levels for tonight\s*:?\s*$/i.test((flag('title') || '').trim())) die('a night post must open with "MNQ levels for tonight"; pass its first line as --title. Anything else is not his night levels');
   if (time < '15:00') die('an evening post comes after 3 PM');
   const levels = nums('levels'), setup = nums('setup'), note = flag('note');
   if (!levels || levels.length < 2) die('needs --levels with at least two prices');
