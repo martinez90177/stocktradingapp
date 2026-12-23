@@ -669,7 +669,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
   <h3>How futures practice works</h3>
   <p class="kd-note">A real trading day, replayed. Nothing is live and no money is involved.</p>
   <ol>
-    <li><b>Pick a contract and a day.</b> <span id="introPick"></span> <b>Random</b> loads a day you haven't had recently, its real date showing, so you can trade off whatever actually happened that day. MNQ is the small one: each tick is $0.50.</li>
+    <li><b>Pick a contract and a day.</b> <span id="introPick"></span> <b>Random</b> loads a day you haven't had recently. Its real date shows by default, so you can trade off whatever actually happened that day; turn on Blind days under Rules once you want to practice reading a day with no idea which one it is. MNQ is the small one: each tick is $0.50.</li>
     <li><b>Press <span class="k blue">&#9654; Play</span>.</b> The recorded day replays from your start time. <b>Next bar</b> beside it moves one candle at a time instead. Futures trade nearly around the clock: at the 5 PM close you can carry on into the 6 PM evening session.</li>
     <li><b>Tap <span class="k red">Sell</span> or <span class="k blue">Buy</span>.</b> The order appears on the chart first, as on TradingView. Drag <b>TP</b> and <b>SL</b> off its label to set your target and stop, then press the big button to send it.</li>
     <li><b>Stay inside the account rules.</b> It's scored like a funded-account evaluation: reach the profit target without losing more than the trailing drawdown.</li>
@@ -709,6 +709,8 @@ dialog .btns button.on:hover{background:var(--accentH)}
     <label class="field">Daily loss limit, exact ($, 0 = off)<input id="sDaily" type="number" step="50" min="0" placeholder="e.g. 500"></label>
   </div>
   <label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="sFlat"> Flatten automatically at 4:59 PM ET</label>
+  <label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="sBlind"> Blind days: hide a random day's date until the session ends</label>
+  <p class="note" style="margin:4px 0 0">Off by default, so you can trade off a known day's own called-out levels. Turn it on once you're ready to practice reading a day with no idea which one it is -- it still reveals the date at the close, and in your history.</p>
   </details>
   <div class="btns"><button id="dCancel">Cancel</button><button class="on" id="dSave">Save</button></div>
 </dialog>
@@ -747,7 +749,7 @@ const ACCOUNTS={
   e50:{label:'50K EOD',     start:50000,target:3000,dd:2000,maxMini:6,trail:'eod'}
 };
 const presetOf=k=>{const a=ACCOUNTS[k];return{start:a.start,target:a.target,dd:a.dd,maxMini:a.maxMini,trail:a.trail}};
-const DEF_SET={acct:'i25',...presetOf('i25'),daily:0,lock:100,commMini:1.99,commMicro:0.51,slip:0,flat:true};
+const DEF_SET={acct:'i25',...presetOf('i25'),daily:0,lock:100,commMini:1.99,commMicro:0.51,slip:0,flat:true,blind:false};
 const acctLabel=()=>SET.acct==='custom'?`Custom ${SET.trail==='eod'?'EOD':'Intraday'}`:ACCOUNTS[SET.acct].label;
 const store={
   get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}},
@@ -2530,10 +2532,12 @@ function labelStarts(){
   for(const o of $('selStart').options)if(o.dataset.ev)o.textContent=o.textContent.replace(/^(\d+:\d+ PM)( \w{3})? \(.*$/,'$1'+(ev?' '+ev:'')+' ('+o.dataset.ev+', night before)');
 }
 const reload=()=>{labelStarts();paintSess();return loadSession($('selSym').value,BLIND||$('selDate').value,$('selStart').value)};
-/** A random day, picked to avoid repeats, loaded with its real date showing --
- * not hidden, so a known day's own called-out levels can be traded against as
- * practice. (This used to hide the date until the session ended; it no longer
- * does, so BLIND itself now only ever gets cleared, never set, here.) */
+/** A random day, picked to avoid repeats. SET.blind (Rules \u2192 "Blind days",
+ * off by default) decides whether it loads with its real date showing -- so a
+ * known day's own called-out levels can be traded against as practice -- or
+ * hidden until the session ends, for practising reading a day with no idea
+ * which one it is. Either way the pick itself is the same; only whether BLIND
+ * gets set, and the dropdown value and toast that follow from that, differ. */
 function randomDay(){
   const all=MAN.symbols[$('selSym').value].dates.map(d=>d.date),seen=store.get('ppfut.seen',[]);
   let pool=all.filter(d=>!seen.includes(d)&&!(D&&D.date===d));
@@ -2541,7 +2545,12 @@ function randomDay(){
   if(!pool.length)pool=all;
   const d=pool[Math.floor(Math.random()*pool.length)];
   store.set('ppfut.seen',[...store.get('ppfut.seen',[]),d]);
-  BLIND=null;$('selDate').value=d;if($('sessDlg').open)$('sessDlg').close();
+  if($('sessDlg').open)$('sessDlg').close();
+  if(SET.blind){
+    BLIND=d;$('selDate').value='blind';
+    return reload().then(()=>toast('Random day loaded. The date shows when the session ends.','',4000));
+  }
+  BLIND=null;$('selDate').value=d;
   return reload().then(()=>toast('Random day loaded: '+longDate(d),'',4000));
 }
 /* ---------- phone layout: contract / day / start move into a labelled sheet ---------- */
@@ -2602,7 +2611,7 @@ const ACCT_NOTES={
 function fillRuleFields(src){for(const[k,v]of Object.entries(sIds))$(k).value=src[v];$('sTrail').value=src.trail}
 function acctNote(){paintQuick();$('sAcctNote').textContent=ACCT_NOTES[$('sAcct').value]+(($('sAcct').value!=='custom')?' Figures from third-party 2026 summaries of Apex rules: check them against your account.':'')}
 $$('.setBtn').forEach(b=>b.onclick=()=>{
-  fillRuleFields(SET);$('sAcct').value=SET.acct;$('sFlat').checked=SET.flat;acctNote();$('dlg').showModal();
+  fillRuleFields(SET);$('sAcct').value=SET.acct;$('sFlat').checked=SET.flat;$('sBlind').checked=!!SET.blind;acctNote();$('dlg').showModal();
 });
 $('sAcct').onchange=()=>{const k=$('sAcct').value;if(ACCOUNTS[k])fillRuleFields({...SET,...presetOf(k)});acctNote()};
 // editing a preset's own numbers turns it into a custom account
@@ -2625,7 +2634,7 @@ $('dSave').onclick=()=>{
   const before={acct:SET.acct,start:SET.start,dd:SET.dd,trail:SET.trail,target:SET.target};
   const next={...SET};
   for(const[k,v]of Object.entries(sIds)){const n=parseFloat($(k).value);if(isFinite(n))next[v]=n}
-  next.acct=$('sAcct').value;next.trail=$('sTrail').value;next.flat=$('sFlat').checked;
+  next.acct=$('sAcct').value;next.trail=$('sTrail').value;next.flat=$('sFlat').checked;next.blind=$('sBlind').checked;
   const newAccount=['acct','start','dd','trail','target'].some(k=>before[k]!==next[k]);
   const used=ACC.trades.length>0||P.q!==0||ACC.balance!==ACC.peak;
   if(newAccount&&used&&!confirm(`Switch to Apex ${next.acct==='custom'?'Custom':ACCOUNTS[next.acct].label}? That starts a new attempt on the new account; this one is saved to your history.`))return;
