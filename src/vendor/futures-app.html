@@ -978,6 +978,40 @@ function loadTicketFor(sym){
 }
 function saveTicket(){if(!D)return;tkSaved[D.sym]={tpT:TK.tpT,slT:TK.slT,tpOn:TK.tpOn,slOn:TK.slOn,v:2};store.set('ppfut.ticket',tkSaved)}
 
+/** Where you actually were, not just your account history. ACC (balance,
+ * closed trades) already survives a reload; the day you had open, how far
+ * into it you'd stepped, and any live position or working orders did not --
+ * so backgrounding the phone for even a short while and coming back to a
+ * Safari-reloaded tab reset all of that, which is what "it's resetting
+ * what i just did" turned out to be. Saved on visibilitychange/pagehide,
+ * the two events iOS Safari reliably fires before it reclaims a backgrounded
+ * tab's memory (unlike beforeunload, which it mostly doesn't fire there). */
+function saveResume(){
+  if(!D)return;
+  store.set('ppfut.resume',{sym:D.sym,date:D.date,blind:!!BLIND,bi:R.bi,si:R.si,price:R.price,P,ORD});
+}
+/** Restores it on the next load, in place of defaulting to the newest day.
+ * Only on a plain visit -- a #sym= link from the Game Plan page is a request
+ * to start on that specific contract, and wins over resuming. */
+async function tryResume(){
+  if(new URLSearchParams(location.hash.slice(1)).get('sym'))return false;
+  const r=store.get('ppfut.resume',null);
+  if(!r||!MAN.symbols[r.sym]||!MAN.symbols[r.sym].dates.some(d=>d.date===r.date))return false;
+  $('selSym').value=r.sym;fillDates();
+  BLIND=r.blind?r.date:null;$('selDate').value=BLIND?'blind':r.date;
+  await reload();
+  if(!D||D.sym!==r.sym||D.date!==r.date)return false;      // the day didn't actually load; fall back to the normal default
+  R.bi=Math.min(Math.max(0,r.bi||0),D.bars.length-1);R.si=r.si||0;R.path=null;
+  if(isFinite(r.price))R.price=r.price;
+  P=r.P||P;ORD=r.ORD||ORD;
+  if(ORD.length)OID=Math.max(OID,...ORD.map(o=>o.id))+1;      // ids restored from before must not collide with ones made from here
+  DAY={startBal:ACC.balance-unreal()};   // today's P&L line reads from the balance you actually had this morning, not from reopening mid-day with a position already open
+  dirtyAll();
+  return true;
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveResume()});
+window.addEventListener('pagehide',saveResume);
+
 /* ====================================================================
  * Trading engine
  * ==================================================================== */
@@ -2823,9 +2857,11 @@ function frame(ts){
   if(want&&syms.includes(want)&&INSTR[want])$('selSym').value=want;
   await mbLoad();
   fillDates();
-  if($('selDate').options.length>1)$('selDate').selectedIndex=1;
-  if($('selDate').options.length<2){$('loading').textContent='No practice-ready days recorded yet. Run node tools/record-futures.mjs.';return}
-  await reload();
+  if(!(await tryResume())){
+    if($('selDate').options.length>1)$('selDate').selectedIndex=1;
+    if($('selDate').options.length<2){$('loading').textContent='No practice-ready days recorded yet. Run node tools/record-futures.mjs.';return}
+    await reload();
+  }
   renderTrades();
   if(!store.get('ppfut.intro',0))showIntro();
   requestAnimationFrame(frame);
