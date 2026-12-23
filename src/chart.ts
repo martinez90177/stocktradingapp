@@ -238,9 +238,14 @@ export function renderChart(o: ChartOptions): string {
   for (const i of ticks) {
     const xx = x(i);
     out.push(`<line x1="${xx.toFixed(1)}" y1="${padT}" x2="${xx.toFixed(1)}" y2="${volTop + volH}" stroke="${C.grid}" stroke-width="1"/>`);
-    if (xx - lastLabelX > 54) {
-      out.push(`<text x="${xx.toFixed(1)}" y="${H - 8}" fill="${C.text}" font-size="${fs(10.5)}" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">${esc(tFmt.format(new Date(bars[i].t)))}</text>`);
-      lastLabelX = xx;
+    // Spacing follows the type size: at phone scale a fixed gap ran the times into each other.
+    // The first and last are nudged inward so the frame doesn't cut them in half.
+    const label = tFmt.format(new Date(bars[i].t));
+    const half = (label.length * 6.3 * k) / 2;
+    const lx = Math.max(half + 2, Math.min(W - half - 2, xx));
+    if (lx - half - lastLabelX > 10 * k) {
+      out.push(`<text x="${lx.toFixed(1)}" y="${H - 8}" fill="${C.text}" font-size="${fs(10.5)}" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">${esc(label)}</text>`);
+      lastLabelX = lx + half;
     }
   }
 
@@ -354,17 +359,23 @@ export function renderChart(o: ChartOptions): string {
     if (strong) lineLabels.push({ y: yy, text: `${fmtPrice(l.price)}  ${l.methods.length}x`, color: col });
   }
 
+  // Captions sit on their lines, moved apart where two lines are closer than the type is tall.
+  const capY = new Map(
+    decollide((o.hlines ?? []).filter((h) => inPane(y(h.price))).map((h) => ({ y: y(h.price) - 3, h })), 11 * k, padT + 8 * k, padT + plotH - 2)
+      .map((c) => [c.h, c.y] as const),
+  );
+  const halo = `stroke="${C.bg}" stroke-width="3" paint-order="stroke" stroke-linejoin="round"`;
   for (const h of o.hlines ?? []) {
     const yy = y(h.price);
     if (!inPane(yy)) continue;
     if (h.toggle) out.push(`<g class="ind-${esc(h.toggle)}">`);
     out.push(`<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${padL + plotW}" y2="${yy.toFixed(1)}" stroke="${h.color}" stroke-width="1.1" opacity="0.75"${h.dashed !== false ? ' stroke-dasharray="5 4"' : ""}/>`);
-    out.push(`<text x="${padL + 5}" y="${(yy - 3).toFixed(1)}" fill="${h.color}" font-size="${fs(9.5)}" opacity="0.95" font-family="'IBM Plex Mono',ui-monospace,Menlo,monospace">${esc(h.label)} ${fmtPrice(h.price)}</text>`);
+    out.push(`<text x="${padL + 5}" y="${(capY.get(h) ?? yy - 3).toFixed(1)}" ${halo} fill="${h.color}" font-size="${fs(9.5)}" opacity="0.95" font-family="'IBM Plex Mono',ui-monospace,Menlo,monospace">${esc(h.label)} ${fmtPrice(h.price)}</text>`);
     if (h.toggle) out.push("</g>");
   }
 
   for (const t of decollide(lineLabels, 15 * tk, padT + 8, padT + plotH - 4)) {
-    out.push(`<text x="${padL + plotW - 5}" y="${(t.y - 3.5).toFixed(1)}" fill="${t.color}" font-size="${(9.5 * tk).toFixed(1)}" text-anchor="end" opacity="0.95" font-family="'IBM Plex Mono',ui-monospace,Menlo,monospace" font-weight="600">${esc(t.text as string)}</text>`);
+    out.push(`<text x="${padL + plotW - 5}" y="${(t.y - 3.5).toFixed(1)}" ${halo} fill="${t.color}" font-size="${(9.5 * tk).toFixed(1)}" text-anchor="end" opacity="0.95" font-family="'IBM Plex Mono',ui-monospace,Menlo,monospace" font-weight="600">${esc(t.text as string)}</text>`);
   }
 
   if (inPane(priceY)) {

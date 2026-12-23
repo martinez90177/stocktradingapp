@@ -194,7 +194,7 @@ ${siteNav("mind", { prep: reportHref })}
       <div><span id="dSide" class="side">&ndash;</span> <span id="dWhen" class="dim"></span></div>
       <div class="rbig" id="dR">0.00R</div>
     </div>
-    <canvas id="cv" height="300" aria-label="Replay chart"></canvas>
+    <canvas id="cv" class="idle" height="300" aria-label="Replay chart"></canvas>
     <p class="drillmsg" id="dMsg">Press Start. Price will move against you sometimes. That's normal and it's already paid for.</p>
     <div class="row2 drillbtns">
       <button type="button" class="primary" id="dStart">Start</button>
@@ -290,6 +290,7 @@ button.link{background:none;border:0;color:var(--dim2);min-height:36px;padding:4
 .side.long{background:rgba(34,171,148,.18);color:#4fd1b8}.side.short{background:rgba(247,82,95,.16);color:#ff8a93}
 .rbig{font-size:28px;font-weight:700;color:var(--hi);line-height:1}
 .rbig small{display:block;font-size:13px;color:var(--dim2);font-weight:400;text-align:right;margin-top:2px}
+canvas.idle{display:none!important}   /* an empty 300px box before the first drill was a screen of nothing on a phone */
 canvas{width:100%;height:300px;display:block;background:var(--bg);border:1px solid var(--line);border-radius:6px}
 .drillmsg{margin:10px 0 0;font-size:14px;color:var(--text);min-height:42px}
 .drillmsg b{color:var(--hi)}
@@ -537,6 +538,7 @@ $('dStart').onclick=async()=>{
   try{D=await newDrill()}catch(err){setMsg('Couldn\'t load recorded futures bars ('+err.message+'). Open the site through the server or GitHub Pages, not straight from disk.');$('dStart').disabled=false;return}
   const side=$('dSide');side.textContent=D.dir>0?'LONG':'SHORT';side.className='side '+(D.dir>0?'long':'short');
   $('dWhen').textContent=D.date+' '+ET.format(new Date(D.bars[D.i][0]*1000))+' ET';
+  cv.classList.remove('idle');
   D.state='live';D.j=D.i+1;
   setMsg('You\'re <b>'+(D.dir>0?'long':'short')+'</b> at '+D.e.toLocaleString()+'. Stop '+D.stopPts+' pts away (−1R), target '+D.tgtPts+' pts (+1.25R). It\'s paid for. Sit still.');
   $('dBe').disabled=$('dOut').disabled=false;

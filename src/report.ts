@@ -1104,7 +1104,7 @@ h2.sec{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--
 .failures{margin:16px 0;padding:10px 12px;border:1px solid rgba(239,83,80,.35);background:rgba(239,83,80,.07);border-radius:4px;font-size:12.5px}
 .failures span{color:var(--dim2)}
 
-section.ticker{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px;margin:14px 0;scroll-margin-top:12px}
+section.ticker{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px;margin:14px 0;scroll-margin-top:62px}
 .thead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .tid{display:flex;align-items:baseline;gap:9px;min-width:0}
 .tid h2{margin:0;font-size:20px;letter-spacing:-.3px}
@@ -1406,13 +1406,31 @@ footer{border-top:1px solid var(--line);margin-top:34px;padding:18px 0 0;color:v
 
 @media(max-width:720px){
   .wrap{padding:0 max(11px,env(safe-area-inset-right)) 0 max(11px,env(safe-area-inset-left))}
-  .mark h1{font-size:27px}
-  #countdown{font-size:23px}
+  /* The masthead took the whole first screen before the watchlist began. The tab bar already
+     names the page, so it is one line of date and clock, one of figures, then the list. */
+  header.top{padding-top:12px}
+  .mark h1{font-size:20px;letter-spacing:-.4px}
+  .mark .date{margin-top:4px}
+  .brand{gap:10px;align-items:center;flex-wrap:nowrap}
+  .clock{display:grid;grid-template-columns:auto auto;gap:3px 8px;align-items:center;justify-items:end}
+  .clocknote{grid-column:1/-1;letter-spacing:.4px}
+  .mark{min-width:0}.mark .date{font-size:12.5px}
+  .phase{white-space:nowrap;padding:3px 8px}
+  #countdown{font-size:18px}
+  .gen{margin-top:8px}
+  .rail{margin-top:12px}
+  .navrow{scrollbar-width:none;padding:10px 0}
+  .navrow::-webkit-scrollbar{display:none}
+  /* nothing you have to read is under 11px on a phone */
+  .railcell span,.phase,.clocknote,.cardbias,.nmeta,.gcdetail,th,td .sub,.liq,.badge,.why .labels,table.mini th,.idcell span,.navchip i{font-size:11px;letter-spacing:.2px}
+  .dnav button{min-height:38px;min-width:44px}
+  .totop{padding:11px 14px;font-size:12px}
   /* The rail's flex row wrapped into ragged lines with a divider hanging off
      the end of each; on a phone it is a three-up grid instead. */
-  .rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-  .railcell{padding:10px 10px 6px 0;margin-right:0;border-right:0}
-  .railcell span{letter-spacing:.6px}
+  .rail{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:18px}
+  .rail::-webkit-scrollbar{display:none}
+  .railcell{flex:0 0 auto;padding:8px 0 4px;margin-right:0;border-right:0;gap:1px}
+  .railcell span{letter-spacing:.3px;text-transform:none}
   .gen .fresh{margin-left:0}
   /* Five buttons in one row ran off the screen, and the header clips its
      overflow, so Practice and the rules could not be reached at all. The two
@@ -1747,7 +1765,8 @@ ${rulesDialog(input.rules ?? null)}
     var chip = chips.filter(function (c) { return c.getAttribute("data-sym") === syms[current]; })[0];
     if (chip && chip.scrollIntoView) chip.scrollIntoView({ block: "nearest", inline: "nearest" });
     if (scroll) {
-      var top = host.getBoundingClientRect().top + window.scrollY - 12;
+      var bar = document.querySelector(".snav");      // the nav stays on screen and would cover the heading
+      var top = host.getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight : 0) - 8;
       window.scrollTo({ top: top, behavior: "smooth" });
     }
   }

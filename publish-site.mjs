@@ -80,6 +80,9 @@ const hasFutures = await readFile(join(futuresDir, "manifest.json"), "utf8").the
 if (hasFutures) {
   await cp(futuresDir, join(SITE, "futures"), { recursive: true });
   console.log("site/futures/       recorded NQ / MNQ / ES / MES bars for the futures page");
+  // Mamba's posted MNQ levels, for the futures page's drill
+  const mamba = await readFile(join(HERE, "mamba", "calls.json"), "utf8").catch(() => null);
+  if (mamba) await writeFile(join(SITE, "futures", "mamba.json"), mamba, "utf8");
 } else {
   console.log("site/futures/       none recorded yet (tools/record-futures.mjs)");
 }

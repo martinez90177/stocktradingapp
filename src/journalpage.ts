@@ -340,6 +340,7 @@ ${siteNav("journal", { prep: reportHref })}
     your trade history stays on your own computer. Run the app there and import a thinkorswim statement, or add a
     trade by hand, and these sections fill in. To practise in the meantime, open <b>Stocks</b> or <b>Futures</b> above.
   </div>` : ""}
+  <div${j.trades.length === 0 ? " hidden" : ""}><!-- a wall of zeros and dashes says nothing: these wait for the first trade -->
   <h2 class="sec">Performance <i>&mdash; real trades only, practice excluded</i></h2>
   ${tiles(stats)}
 
@@ -386,6 +387,8 @@ ${siteNav("journal", { prep: reportHref })}
       : ""
   }
 
+  </div>
+
   <section id="bufWrap" hidden>
     <h2 class="sec">Held in this browser <i>&mdash; practice trades that never reached a server</i></h2>
     <div class="panel">
@@ -424,8 +427,8 @@ ${siteNav("journal", { prep: reportHref })}
     <p class="note" id="addNote">Saving needs the local viewer running (<code>node serve.mjs</code>). Opened as a plain file, this form has nowhere to write.</p>
   </div>
 
-  <h2 class="sec">Trades <i>&mdash; newest first</i></h2>
-  <div class="panel"><div class="tablewrap"><table>
+  <h2 class="sec"${j.trades.length === 0 ? " hidden" : ""}>Trades <i>&mdash; newest first</i></h2>
+  <div class="panel"${j.trades.length === 0 ? " hidden" : ""}><div class="tablewrap"><table>
     <thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Qty</th><th>In</th><th>Out</th><th>P&amp;L</th><th>R</th><th>Tags</th></tr></thead>
     <tbody>${tradeRows(j.trades, playbookName)}</tbody>
   </table></div></div>
