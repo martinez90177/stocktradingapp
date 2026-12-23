@@ -3327,7 +3327,7 @@ function wireSetup(){
 // A named setup and a stop are opt-in (Rules tab): required by default they
 // greyed out Call and Put for anyone new, while the guide said to tap them.
 const RULE_DEF={on:1,start:1000,cap:500,maxLoss:60,maxTrades:3,maxRisk:60,minRR:1.5,fee:.65,
-  needStop:0,needSetup:0,lockLoss:1,cooldown:10,noLate0:1,cash:1,rewind:1,blind:1,v:2};
+  needStop:0,needSetup:0,lockLoss:1,cooldown:10,noLate0:1,cash:1,rewind:1,blind:0,v:3};
 function loadJSON(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'?v:d;}catch(e){return d;}}
 function saveJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 const SAVED_RULES=loadJSON('mpRules',{});
@@ -3344,6 +3344,15 @@ if(SAVED_RULES.start==null&&(LEDGER.trades.length||LEDGER.sessions.length)){RULE
 // old default written into them. Switched on once for everyone; the Rules tab
 // still turns it off.
 if(SAVED_RULES.v!==2){RULES.blind=1;RULES.v=2;saveRules();}
+// Reversed: a random or picked day now shows its real date instead of hiding
+// it until the bell, so known, called-out levels for that actual date can be
+// traded against as practice -- the opposite use case from blind's own "no
+// hindsight" intent, and the one Alex actually wants. Hiding the date used to
+// also collapse the day-picker itself down to a single disabled "Blind day"
+// option, which is what made picking a specific date impossible while it was
+// on. Applied once, same as the migration it undoes; the Rules tab still
+// turns blind days back on for anyone who wants pure unbiased practice.
+if(SAVED_RULES.v!==3){RULES.blind=0;RULES.v=3;saveRules();}
 function saveLedger(){saveJSON('mpLedger',LEDGER);}
 function localDay(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 const RULEBOOK=window.MP_RULEBOOK||null;
@@ -3783,7 +3792,7 @@ function paneRules(){
     c('cash','Cash account: no shorting shares, no margin','')+
     '<h3 class="sp">The replay</h3>'+
     c('rewind','Allow rewind','Off is hardcore: what happened, happened.')+
-    c('blind','Blind days: hide which date it is','On by default. No hindsight; the date is revealed at the bell and in the debrief. Takes effect from the next session.')+
+    c('blind','Blind days: hide which date it is','Off by default, for practising against a real day\u2019s own known levels. Turn it on for no-hindsight practice instead: the date hides until the bell, and until the debrief. Takes effect from the next session.')+
     '<div class="setup" style="margin-top:14px"><button id="rSave" style="flex:1;background:var(--acc);border-color:var(--acc);color:#fff">Save rules</button><button id="rDef">Defaults</button></div>'+
     '</details>'+
     '<div class="setup"><button id="rRec" style="flex:1">Open the record</button></div>'+
