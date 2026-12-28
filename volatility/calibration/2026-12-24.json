@@ -1,9 +1,9 @@
 {
   "date": "2026-12-24",
-  "measuredAt": "2026-12-25T16:00:34.758Z",
+  "measuredAt": "2026-12-28T13:25:22.820Z",
   "index": {
     "VXN": 20.14,
-    "VIX": 14.82
+    "VIX": 17.13
   },
   "symbols": {
     "AAPL": {
@@ -58,18 +58,18 @@
     },
     "GOOGL": {
       "index": "VXN",
-      "atm": 0.1699,
-      "ratio": 0.844,
+      "atm": 0.1678,
+      "ratio": 0.833,
       "skew": -0.044,
       "skewT": 2.46,
-      "prints": 8,
+      "prints": 9,
       "spot": 292.91,
       "expiry": "2026-12-28"
     },
     "IWM": {
       "index": "VIX",
       "atm": 0.0814,
-      "ratio": 0.549,
+      "ratio": 0.475,
       "skew": -0.864,
       "skewT": 2.46,
       "prints": 8,
@@ -78,21 +78,21 @@
     },
     "META": {
       "index": "VXN",
-      "atm": 0.1706,
-      "ratio": 0.847,
-      "skew": 0.043,
+      "atm": 0.1702,
+      "ratio": 0.845,
+      "skew": 0.026,
       "skewT": 2.46,
-      "prints": 16,
+      "prints": 20,
       "spot": 736.89,
       "expiry": "2026-12-28"
     },
     "MSFT": {
       "index": "VXN",
-      "atm": 0.1461,
-      "ratio": 0.726,
-      "skew": -0.297,
+      "atm": 0.1467,
+      "ratio": 0.728,
+      "skew": -0.294,
       "skewT": 2.46,
-      "prints": 11,
+      "prints": 12,
       "spot": 466.63,
       "expiry": "2026-12-28"
     },
@@ -102,7 +102,7 @@
       "ratio": 1.611,
       "skew": -0.151,
       "skewT": 2.46,
-      "prints": 15,
+      "prints": 16,
       "spot": 760.19,
       "expiry": "2026-12-28"
     },
@@ -139,7 +139,7 @@
     "SPY": {
       "index": "VIX",
       "atm": 0.0687,
-      "ratio": 0.463,
+      "ratio": 0.401,
       "skew": -1.268,
       "skewT": 2.46,
       "prints": 40,
