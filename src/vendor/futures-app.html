@@ -792,6 +792,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
     <label class="field">Daily profit trigger, exact ($, 0 = off)<input id="sProfit" type="number" step="50" min="0" placeholder="e.g. 400"></label>
   </div>
   <label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="sFlat"> Flatten automatically at 4:59 PM ET</label>
+  <label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="sLate"> No Asia session: close everything at 7:59 PM ET, no trades until 8:30 AM</label>
   <label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="sBlind"> Blind days: hide a random day's date until the session ends</label>
   <p class="note" style="margin:4px 0 0">Off by default, so you can trade off a known day's own called-out levels. Turn it on once you're ready to practice reading a day with no idea which one it is -- it still reveals the date at the close, and in your history.</p>
   </details>
@@ -837,7 +838,7 @@ const ACCOUNTS={
  * +$300 or -$150. Stops start at 20 MNQ points, or the same dollars on MES. */
 const HITS={qty:2,losses:2,profit:300,daily:150,stop:{MNQ:20,MES:8}};
 const presetOf=k=>{const a=ACCOUNTS[k];return{start:a.start,target:a.target,dd:a.dd,maxMini:a.maxMini,trail:a.trail}};
-const DEF_SET={acct:'i25',...presetOf('i25'),daily:0,profit:0,hits:false,lock:100,commMini:1.99,commMicro:0.51,slip:0,flat:true,blind:false};
+const DEF_SET={acct:'i25',...presetOf('i25'),daily:0,profit:0,hits:false,late:true,lock:100,commMini:1.99,commMicro:0.51,slip:0,flat:true,blind:false};
 const acctLabel=()=>SET.acct==='custom'?`Custom ${SET.trail==='eod'?'EOD':'Intraday'}`:ACCOUNTS[SET.acct].label;
 const store={
   get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}},
@@ -1004,7 +1005,7 @@ async function loadManifest(){
 }
 function fillDates(){
   const sym=$('selSym').value,ds=MAN.symbols[sym].dates;
-  $('selDate').innerHTML='<option value="blind">Random day</option>'+ds.slice().reverse().map(d=>`<option value="${d.date}">${longDate(d.date).replace(/, \d{4}$/,'')}${mbHas(sym,d.date)?' · Mamba levels':''}</option>`).join('');
+  $('selDate').innerHTML='<option value="blind">Random day</option>'+ds.slice().reverse().map(d=>`<option value="${d.date}">${longDate(d.date).replace(/, \d{4}$/,'')}${mbTag(sym,d.date)}</option>`).join('');
 }
 let histCache={};
 async function ensureCtx(sym){
@@ -1054,7 +1055,8 @@ async function loadSession(sym,date,startKey,carry){
   ALERT.day=0;ALERT.dd=levelOf(Math.max(0,1-(ACC.balance-floorAmt())/SET.dd));
   banner(ACC.status==='breached'?'Account failed. Start a new attempt to keep trading.':'', 'bad');
   if(ACC.status==='breached')setTimeout(()=>showFailed(floorAmt()),300);
-  mbSetup();
+  if(ACC.status!=='breached'&&lateOff(nowT())){LOCK.late=true;banner(LATE_TXT,'info')}
+  mbSetup();lvlRule();
   dirtyAll();
   ensureCtx(sym);
 }
@@ -1099,6 +1101,8 @@ async function tryResume(){
   // today's P&L and any lock come back too: reloading the page is not a way around a daily limit
   if(r.DAY&&r.n===ACC.n){DAY=r.DAY;LOCK=r.LOCK||LOCK;if(LOCK.day)banner(dayLockText(),LOCK.day==='profit'?'good':'bad')}
   else DAY={startBal:ACC.balance};
+  if(!LOCK.day&&ACC.status!=='breached'){LOCK.late=lateOff(nowT());banner(LOCK.late?LATE_TXT:'','info')}
+  mbSetup();LOCK.lvl=null;lvlRule();   // again, now that the replay is back where it was
   dirtyAll();
   return true;
 }
@@ -1125,11 +1129,39 @@ const floorAmt=()=>Math.min(SET.start+SET.lock,ACC.peak-SET.dd);
 const ticksOf=d=>Math.round(d/I().tick);
 const tickVal=()=>I().tick*I().pv;
 
+/** The Asia session is off limits: everything is closed at 7:59 PM ET and nothing opens again until 8:30 AM. */
+const LATE_ON=19*3600+59*60,LATE_OFF=8*3600+30*60,LATE_TXT='No trading after 7:59 PM ET. Opens again at 8:30 AM.';
+const lateOff=t=>{const s=secOfDay(t);return SET.late&&(s>=LATE_ON||s<LATE_OFF)};
+function lateRule(barT){
+  const sd=secOfDay(barT);
+  if(!lateOff(barT)){
+    if(LOCK.late){LOCK.late=false;LOCK.lvl=null;if(!LOCK.day)banner('')}
+    if(SET.late&&!LOCK.warnLate&&sd>=LATE_ON-540&&sd<LATE_ON&&(P.q||ORD.length)){LOCK.warnLate=true;warn('9 minutes to 7:59 PM ET: open trades will be closed','Nine minutes left tonight.')}
+    return;
+  }
+  if(P.q||ORD.length)flattenNow('7:59 PM ET');
+  if(LOCK.late)return;
+  LOCK.late=true;if(LOCK.day)return;
+  banner(LATE_TXT,'info');
+  if(sd>=LATE_ON&&sd<LATE_ON+60){
+    playing=false;updatePlayBtn();saveAcc();say('Seven fifty nine. You are done for tonight.',true);
+    modal('good','✓','7:59 PM. Done for tonight.','The Asia session starts at 8:00, and you don\u2019t trade it. Everything is closed and new orders are off until 8:30 AM.',
+      [...MB.only&&(D.sym==='MNQ'||D.sym==='NQ')&&!mbHasAm(D.sym,D.date)?[]:[{label:'Skip to the morning',primary:true,fn:skipToOpen}],{label:'Another day',fn:()=>randomDay(true)},{label:'Just watch'}]);
+  }
+}
+/** Run the replay on to the New York open, keeping the day's results and limits. */
+function skipToOpen(){
+  let n=0;const at=()=>{const s=secOfDay(nowT());return s>=34200&&s<61200&&!lvlOff()};
+  while(!at()&&n++<12000)if(!stepOnce()){showSessEnd();break}
+  playing=false;updatePlayBtn();view.follow=true;dirtyAll();
+}
 function blockReason(){
   if(!D)return'Load a session first';
   if(ACC.status==='breached')return'Account breached: start a new attempt';
   if(LOCK.day)return dayLockText();
   if(LOCK.session)return'Past 4:59 PM ET: flat for the day';
+  if(lateOff(nowT()))return LATE_TXT;
+  if(!P.q&&lvlOff())return LVL_TXT;
   if(R.bi>=D.bars.length)return'End of recorded data';
   return'';
 }
@@ -1377,6 +1409,7 @@ function rules(barT){
     ORD=ORD.filter(o=>o.tif==='gtc');dirty.orders=dirty.chart=dirty.ladder=true;   // Day orders end at the close; GTC stay on the book
     banner('4:59 PM ET: flat for the day, like Apex requires. The evening session opens at 6:00 PM.','info');
   }
+  lateRule(barT);lvlRule();
   checkAlerts();
 }
 /** End of a trading day. On an EOD account this is the only time the drawdown floor
@@ -1467,7 +1500,7 @@ function resetAccount(skipConfirm){
 function nextDay(){
   const ds=MAN.symbols[D.sym].dates.map(d=>d.date),i=ds.indexOf(D.date);
   if(i<0||i>=ds.length-1){toast('No later recorded day yet. Pick another day from the list.','warn',4000);return}
-  $('selDate').value=ds[i+1];reload();
+  $('selDate').value=ds[i+1];reload().then(mbAsk);
 }
 
 /* ---------- order entry ---------- */
@@ -1500,7 +1533,7 @@ function hitsGate(side,type,price,qty,br,lmt,tif,planned){
 /** Mamba's levels that count right now, all of them. */
 function planLevels(){
   const set=mbSet();
-  return set==='am'?[...MB.day.over,...MB.day.under]:set==='pm'?MB.night.levels||[]:[];
+  return set==='am'?[...MB.day.over,...MB.day.under]:set==='pm'?MB.night.levels||[]:set==='call'?mbPosts().flatMap(p=>p.levels):[];
 }
 function openPlan(side,type,price,qty,br,lmt,tif){
   const tk=I().tick,was=playing;playing=false;updatePlayBtn();
@@ -1779,6 +1812,7 @@ function geom(){
     const s0=hi-lo,ps=[];
     if(P.q)ps.push(P.avg);for(const o of ORD)if(P.q||!o.ro)ps.push(o.price);
     if(MB.on&&mbSet()==='am'&&view.follow)ps.push(MB.day.over[0],MB.day.under[0]);   // both of his entry lines stay in view
+    if(MB.on&&mbSet()==='call'&&view.follow)for(const p of mbPosts())if(p.setup)ps.push(...p.setup);
     if(MB.on&&mbSet()==='pm'&&MB.night.setup&&view.follow)ps.push(...MB.night.setup);
     if(tvOn()&&!pvHidden&&orderPanelVisible()){ps.push(tvEntry());if(TK.tpOn)ps.push(tvTP());if(TK.slOn)ps.push(tvSL())}
     for(const p of ps)if(p>0&&p<hi+s0*.7&&p>lo-s0*.7){if(p>hi)hi=p;if(p<lo)lo=p}
@@ -2855,15 +2889,48 @@ function labelStarts(){
   const d=$('selDate').value;if(!d)return;const ev=d==='blind'?'':eveOf(d);
   for(const o of $('selStart').options)if(o.dataset.ev)o.textContent=o.textContent.replace(/^(\d+:\d+ PM)( \w{3})? \(.*$/,'$1'+(ev?' '+ev:'')+' ('+o.dataset.ev+', night before)');
 }
-const reload=()=>{labelStarts();paintSess();return loadSession($('selSym').value,BLIND||$('selDate').value,$('selStart').value)};
+const reload=()=>{labelStarts();paintSess();
+  const sym=$('selSym').value,date=BLIND||$('selDate').value,want=$('selStart').value,at=mbStart(sym,date,want);
+  return loadSession(sym,date,at).then(()=>{if(at!==want)toast('Starting at '+mb12(at)+' ET, when Mamba posted','',5000)})};
 /** A random day, picked to avoid repeats. SET.blind (Rules \u2192 "Blind days",
  * off by default) decides whether it loads with its real date showing -- so a
  * known day's own called-out levels can be traded against as practice -- or
  * hidden until the session ends, for practising reading a day with no idea
  * which one it is. Either way the pick itself is the same; only whether BLIND
  * gets set, and the dropdown value and toast that follow from that, differ. */
-function randomDay(){
-  const all=MAN.symbols[$('selSym').value].dates.map(d=>d.date),seen=store.get('ppfut.seen',[]);
+/** "Only trade his levels": nothing opens on MNQ / NQ unless one of his sets is out and still counts. */
+const LVL_TXT='Watch only: no Mamba levels right now. New trades open when they\u2019re posted.';
+const lvlOff=()=>!!(MB.only&&D&&(D.sym==='MNQ'||D.sym==='NQ')&&Object.keys(MB.calls).length&&!mbSet());
+function lvlRule(){
+  const off=lvlOff();
+  if(off&&!P.q&&ORD.length){ORD=[];dirty.orders=dirty.chart=dirty.ladder=true;toast('Waiting orders cancelled: those levels are done','warn',4000)}
+  if(off===LOCK.lvl)return;
+  const was=LOCK.lvl;LOCK.lvl=off;dirty.ui=true;
+  if(!LOCK.day&&!LOCK.late&&!LOCK.session&&ACC.status!=='breached'&&(off||was))banner(off?LVL_TXT:'','info');
+}
+/** The replay starts when his levels came out, if that was later than the chosen start. */
+function mbStart(sym,date,start){
+  if(!MB.only)return start;
+  if(start>='18:00'){const n=mbNight(sym,date);return n&&n.posted>start?n.posted:start}
+  const d=mbDay(sym,date),n=mbNote(sym,date),t=d?d.posted:n?[n.morning&&n.morning.posted,...(n.callouts||[]).map(c=>c.time)].filter(Boolean).sort()[0]:'';
+  return t>start?t:start;
+}
+const eveStart=()=>$('selStart').value>='18:00';
+/** Loaded a day with nothing from Mamba for the part of the day being replayed: offer one that has it. */
+function mbAsk(){
+  const sym=D&&D.sym;if(!(MB.on||MB.only)||(sym!=='MNQ'&&sym!=='NQ')||D.date!==(BLIND||$('selDate').value)||ACC.status==='breached'||$('mdl').open)return;
+  if(!Object.keys(MB.calls).length)return;            // the list itself didn't load: say nothing
+  const eve=eveStart(),night=mbNight(sym,D.date),am=mbHasAm(sym,D.date);if(eve?night:am)return;
+  const day=BLIND?'this day':longDate(D.date).replace(/, \d{4}$/,'');
+  modal('','?',eve?'No Mamba levels for this night':am||night?'No Mamba levels for this morning':'No Mamba levels for this day',
+    `Mamba has no ${eve?'after-hours':'MNQ'} levels saved for <b>${day}</b>. ${!eve&&night?'There are after-hours levels from the night before. ':eve&&am?'There are levels for the morning. ':''}Want to practice a day that has them?`,
+    [{label:'Pick another day',primary:true,fn:()=>randomDay(true)},
+     ...(eve?am:night)?[{label:eve?'Go to the morning':'Use the night before',fn:()=>{$('selStart').value=eve?'09:30':'18:00';reload()}}]:[],
+     {label:MB.only?'Just watch':'Stay here'}]);
+}
+function randomDay(mamba){
+  mamba=mamba===true;
+  const sym=$('selSym').value,all=MAN.symbols[sym].dates.map(d=>d.date).filter(d=>!mamba||(eveStart()?mbNight(sym,d):mbHasAm(sym,d))),seen=store.get('ppfut.seen',[]);
   let pool=all.filter(d=>!seen.includes(d)&&!(D&&D.date===d));
   if(!pool.length){store.set('ppfut.seen',[]);pool=all.filter(d=>!(D&&D.date===d))}
   if(!pool.length)pool=all;
@@ -2872,10 +2939,10 @@ function randomDay(){
   if($('sessDlg').open)$('sessDlg').close();
   if(SET.blind){
     BLIND=d;$('selDate').value='blind';
-    return reload().then(()=>toast('Random day loaded. The date shows when the session ends.','',4000));
+    return reload().then(mbAsk).then(()=>toast('Random day loaded. The date shows when the session ends.','',4000));
   }
   BLIND=null;$('selDate').value=d;
-  return reload().then(()=>toast('Random day loaded: '+longDate(d),'',4000));
+  return reload().then(mbAsk).then(()=>toast('Random day loaded: '+longDate(d),'',4000));
 }
 /* ---------- phone layout: contract / day / start move into a labelled sheet ---------- */
 function paintSess(){
@@ -2913,9 +2980,9 @@ $('selSym').onchange=()=>{const was=BLIND;fillDates();
   if(was){const ok=MAN.symbols[$('selSym').value].dates.some(d=>d.date===was);if(ok)$('selDate').value='blind';else BLIND=null}
   if(!BLIND&&$('selDate').value==='blind')$('selDate').selectedIndex=1;
   reload()};
-$('selDate').onchange=()=>{if($('selDate').value==='blind')randomDay();else{BLIND=null;reload()}};
-$('selStart').onchange=reload;
-$('btnRandom').onclick=$('mRandom').onclick=randomDay;
+$('selDate').onchange=()=>{if($('selDate').value==='blind')randomDay();else{BLIND=null;reload().then(mbAsk)}};
+$('selStart').onchange=()=>reload().then(mbAsk);
+$('btnRandom').onclick=$('mRandom').onclick=()=>randomDay();
 $('bFlat').onclick=()=>{if(D){flattenNow('Exit at market');cancelAll()}};
 $('bRev').onclick=reversePos;
 $('bCancel').onclick=cancelAll;
@@ -2938,7 +3005,7 @@ const ACCT_NOTES={
 function fillRuleFields(src){for(const[k,v]of Object.entries(sIds))$(k).value=src[v];$('sTrail').value=src.trail}
 function acctNote(){paintQuick();$('sAcctNote').textContent=ACCT_NOTES[$('sAcct').value]+(($('sAcct').value!=='custom')?' Figures from third-party 2026 summaries of Apex rules: check them against your account.':'')}
 $$('.setBtn').forEach(b=>b.onclick=()=>{
-  fillRuleFields(SET);$('sAcct').value=SET.acct;$('sFlat').checked=SET.flat;$('sBlind').checked=!!SET.blind;acctNote();$('dlg').showModal();
+  fillRuleFields(SET);$('sAcct').value=SET.acct;$('sFlat').checked=SET.flat;$('sLate').checked=!!SET.late;$('sBlind').checked=!!SET.blind;acctNote();$('dlg').showModal();
 });
 $('sAcct').onchange=()=>{const k=$('sAcct').value;if(ACCOUNTS[k])fillRuleFields({...SET,...presetOf(k)});acctNote()};
 // editing a preset's own numbers turns it into a custom account
@@ -2963,7 +3030,7 @@ $('dSave').onclick=()=>{
   const before={acct:SET.acct,start:SET.start,dd:SET.dd,trail:SET.trail,target:SET.target};
   const next={...SET};
   for(const[k,v]of Object.entries(sIds)){const n=parseFloat($(k).value);if(isFinite(n))next[v]=v==='daily'||v==='profit'?Math.max(0,n):n}
-  next.acct=$('sAcct').value;next.trail=$('sTrail').value;next.flat=$('sFlat').checked;next.blind=$('sBlind').checked;
+  next.acct=$('sAcct').value;next.trail=$('sTrail').value;next.flat=$('sFlat').checked;next.late=$('sLate').checked;next.blind=$('sBlind').checked;
   const newAccount=['acct','start','dd','trail','target'].some(k=>before[k]!==next[k]);
   const used=ACC.trades.length>0||P.q!==0||ACC.balance!==ACC.peak;
   if(newAccount&&used&&!confirm(`Switch to Apex ${next.acct==='custom'?'Custom':ACCOUNTS[next.acct].label}? That starts a new attempt on the new account; this one is saved to your history.`))return;
@@ -3002,7 +3069,7 @@ document.addEventListener('keydown',e=>{
  * on screen (or that there's no post for it), and lists the days that have one.
  * The stop-and-ask quiz is off until it's switched on there.
  * ==================================================================== */
-let MB={calls:{},nights:[],night:null,on:store.get('ppfut.mamba',1),quiz:store.get('ppfut.mbQuiz',0),day:null,ev:[],k:0,score:store.get('ppfut.mbScore',{right:0,n:0}),pending:[]};
+let MB={calls:{},notes:{},note:null,posts:[],nights:[],night:null,on:store.get('ppfut.mamba',1),only:store.get('ppfut.mbOnly',1),quiz:store.get('ppfut.mbQuiz',0),day:null,ev:[],k:0,score:store.get('ppfut.mbScore',{right:0,n:0}),pending:[]};
 const MB_STOP=25;
 const mbDay=(sym,date)=>(sym==='MNQ'||sym==='NQ')?MB.calls[date]||null:null;
 /** His after-hours list is for the night he posted it and no other: the session dated the next day opens at 6 PM that evening. */
@@ -3011,12 +3078,20 @@ function mbNight(sym,date){
   const eve=new Date(Date.parse(date+'T12:00:00Z')-864e5).toISOString().slice(0,10);
   return MB.nights.find(n=>n.on===eve)||null;
 }
-const mbHas=(sym,date)=>!!(mbDay(sym,date)||mbNight(sym,date));
+/** Days before #mnq-levels existed: a plain morning list, or single setups he called during the day. */
+const mbNote=(sym,date)=>(sym==='MNQ'||sym==='NQ')?MB.notes[date]||null:null;
+const mbHasAm=(sym,date)=>!!(mbDay(sym,date)||mbNote(sym,date));
+const mbHas=(sym,date)=>mbHasAm(sym,date)||!!mbNight(sym,date);
+const mbTag=(sym,date)=>{const n=mbNote(sym,date);return mbDay(sym,date)||n&&n.morning?' · Mamba levels':n?' · Mamba callout':mbNight(sym,date)?' · Mamba night levels':''};
+/** His list and callouts posted by now. */
+const mbPosts=()=>MB.posts.filter(p=>nowT()>=p.t);
+const mbSrcT=p=>p.list?'Morning list':'Callout';
 /** Which of his two sets counts right now. Never both: after hours runs from 6 PM (or his post, if later) until the
  *  morning post or the 9:30 open; morning runs from that post until the 4 PM close. */
 function mbSet(){
   const t=nowT();
   if(MB.day&&MB.postT&&t>=MB.postT)return t<MB.dayEnd?'am':null;
+  if(MB.posts.length&&t>=MB.posts[0].t)return t<MB.dayEnd?'call':null;
   return MB.night&&MB.nightT&&t>=MB.nightT&&t<MB.nightEnd?'pm':null;
 }
 /** One line under the price readout saying which set is on the chart, or why there is none. */
@@ -3024,13 +3099,14 @@ function mbState(){
   if(!MB.on||$('bMamba').hidden)return null;
   const set=mbSet(),t=nowT(),h=hm(t);
   if(set==='am')return['am','Mamba: morning levels'];
+  if(set==='call')return['am',MB.note.morning?'Mamba: morning levels':'Mamba: callout'];
   if(set==='pm')return['pm','Mamba: after-hours levels'];
   if(h>='16:00'&&h<'18:00')return['','Mamba: trading day over'];
   if(h>='18:00'||h<'09:30')return['',MB.night&&t<MB.nightT?'Mamba: after-hours levels not posted yet':'Mamba: no after-hours levels'];
-  return['',MB.day?'Mamba: morning levels not posted yet':'Mamba: no morning levels'];
+  return['',MB.day||MB.note&&MB.note.morning?'Mamba: morning levels not posted yet':MB.note?'Mamba: no morning list, a callout comes later':'Mamba: no morning levels'];
 }
 async function mbLoad(){
-  try{const j=await getJson('futures/mamba.json');for(const d of j.days){if(d.over)MB.calls[d.date]=d;if(d.evening)MB.nights.push({on:d.date,...d.evening})}}catch(e){}
+  try{const j=await getJson('futures/mamba.json');for(const d of j.days){if(d.over)MB.calls[d.date]=d;else if(d.morning||d.callouts)MB.notes[d.date]=d;if(d.evening)MB.nights.push({on:d.date,...d.evening})}}catch(e){}
 }
 const hm=t=>hhmm(t);
 function mbOutcome(j0,entry,dir,target,end){
@@ -3047,7 +3123,7 @@ function mbOutcome(j0,entry,dir,target,end){
 }
 function mbSetup(){
   MB.day=null;MB.ev=[];MB.k=0;MB.pending=[];MB.ask=false;$('mbCard').hidden=true;
-  const d=D&&mbDay(D.sym,D.date);
+  const d=D&&mbDay(D.sym,D.date);MB.note=D&&mbNote(D.sym,D.date);MB.posts=[];
   $('bMamba').hidden=!(D&&(D.sym==='MNQ'||D.sym==='NQ')&&Object.keys(MB.calls).length);
   MB.night=null;MB.nightT=MB.nightEnd=MB.postT=0;MB.dayEnd=Infinity;
   const n=D&&mbNight(D.sym,D.date);
@@ -3058,7 +3134,14 @@ function mbSetup(){
       if(!MB.nightEnd&&h>='09:30'&&h<'17:00'){MB.nightEnd=b[0];break}}
     if(!MB.nightEnd)MB.nightEnd=Infinity;
   }
-  mbPaintBtn(d||n);
+  mbPaintBtn(d||n||MB.note);
+  if(MB.note){
+    const m=MB.note.morning,at=h=>{let end=0;for(const b of D.bars)if(tradingDate(b[0])===D.date){const x=hm(b[0]);if(x>='16:00')continue;end=b[0]+60;if(x>=h)return[b[0],end]}return[Infinity,end]};
+    MB.posts=[...(m?[{h:m.posted,levels:m.levels,setup:m.setup,list:true}]:[]),...(MB.note.callouts||[]).map(c=>({h:c.time,levels:[c.from,c.to],setup:[c.from,c.to],note:c.note}))]
+      .map(p=>({...p,t:at(p.h)[0]})).filter(p=>p.t<Infinity).sort((a,b)=>a.t-b.t);
+    for(const b of D.bars)if(tradingDate(b[0])===D.date&&hm(b[0])>='09:30'&&hm(b[0])<'16:00')MB.dayEnd=b[0]+60;
+    const t=nowT();for(const p of MB.posts)p.told=t>p.t;
+  }
   if(!d)return;
   MB.day=d;
   const B=D.bars,J=[];
@@ -3100,7 +3183,11 @@ function mbOpen(){
   const short=x=>longDate(x).replace(/, \d{4}$/,''),chip=x=>short(x).replace(/^\w+, /,''),name=BLIND?'This hidden day':short(D.date);
   const set=mbSet(),tag=k=>MB.on&&set===k?'<em>On the chart now</em>':'';
   let now;
-  if(!d)now='He posted no morning levels for this day.';
+  if(MB.note){const P=mbPosts();
+    now=P.map(p=>`<div>${mbSrcT(p)}, ${mb12(p.h)} ET${p.setup?`: <b>${fx(p.setup[0])} → ${fx(p.setup[1])}</b>`:''}</div>${p.list?`<div class="mb-nl">${p.levels.map(x=>`<span>${fx(x)}</span>`).join('')}</div>`:''}${p.note?`<div class="mute">“${p.note.replace(/[&<>]/g,'')}”</div>`:''}`).join('')+
+      (P.length<MB.posts.length?`<div>${P.length?'Another':'A'} post comes at ${mb12(MB.posts[P.length].h)} ET. The replay hasn't reached that time yet.</div>`:'')+
+      (MB.note.morning?'':'<div class="mute">No full list this day, only what you see here.</div>')}
+  else if(!d)now='He posted no morning levels for this day.';
   else if(MB.postT&&nowT()<MB.postT)now=`Posted at ${mb12(d.posted)} ET. The replay hasn't reached that time yet.`;
   else now=`Posted ${mb12(d.posted)} ET.${d.data?`<br>Economic data came out at ${mb12(d.data)}. He waits for it before trading.`:''}
     <div class="mb-lv"><i></i><i>Entry</i><i>Target PT1</i><i>Target PT2</i>
@@ -3110,7 +3197,7 @@ function mbOpen(){
   if(n)night=(nowT()>=MB.nightT
     ?`Posted ${mb12(n.posted)} ET.<div class="mb-nl">${n.levels.map(p=>`<span class="${n.setup&&n.setup.includes(p)?'su':''}">${fx(p)}</span>`).join('')}</div>${n.setup?`<div>Setup he liked: <b>${fx(n.setup[0])} → ${fx(n.setup[1])}</b></div>`:''}${n.note?`<div class="mute">“${n.note.replace(/[&<>]/g,'')}”</div>`:''}`
     :`Posted at ${mb12(n.posted)} ET. The replay hasn't reached that time yet.`)+'<button class="btn-o" id="mbNightGo">Replay this night from 6 PM</button>';
-  const amBox=`<div class="mb-now am"><b class="mb-h">Morning${tag('am')}</b><small>Until the 4 PM close</small>${now}</div>`,
+  const amBox=`<div class="mb-now am"><b class="mb-h">Morning${tag(MB.note?'call':'am')}</b><small>Until the 4 PM close</small>${now}</div>`,
     pmBox=`<div class="mb-now pm"><b class="mb-h">After hours${BLIND?'':', '+eveOf(D.date)+' night'}${tag('pm')}</b><small>6 PM until his morning post</small>${night}</div>`;
   const recent=days.slice(0,9),older=days.slice(9);
   $('mbDlg').innerHTML=`<h3>Mamba's levels</h3>
@@ -3119,15 +3206,17 @@ function mbOpen(){
     ${set==='pm'?pmBox+amBox:amBox+pmBox}
     <label class="mb-opt"><span>Show his lines on the chart</span><span class="tsw"><input type="checkbox" id="mbOn"${MB.on?' checked':''}><i></i></span></label>
     <label class="mb-opt"><span>Quiz me at his levels<small>Pauses when price gets there and asks: enter, wait or skip?</small></span><span class="tsw"><input type="checkbox" id="mbQuiz"${MB.quiz?' checked':''}><i></i></span></label>
+    <label class="mb-opt"><span>Only trade his levels<small>The replay starts when he posted, and new trades wait until then</small></span><span class="tsw"><input type="checkbox" id="mbOnly"${MB.only?' checked':''}><i></i></span></label>
     <h4>Days with his levels</h4>
     <div class="mb-days">${recent.map(x=>`<button data-d="${x}" class="${!BLIND&&x===D.date?'on':''}">${chip(x)}</button>`).join('')}</div>
     ${older.length?`<select id="mbOlder" aria-label="Older days"><option value="">Older days</option>${older.map(x=>`<option value="${x}"${!BLIND&&x===D.date?' selected':''}>${short(x)}</option>`).join('')}</select>`:''}
     <div class="kd-btns"><button class="pri" id="mbDone">Done</button></div>`;
-  $('mbOn').onchange=()=>{MB.on=$('mbOn').checked?1:0;store.set('ppfut.mamba',MB.on);if(!MB.on)mbStop();mbPaintBtn(MB.day||MB.night);dirty.chart=true};
+  $('mbOn').onchange=()=>{MB.on=$('mbOn').checked?1:0;store.set('ppfut.mamba',MB.on);if(!MB.on)mbStop();mbPaintBtn(MB.day||MB.night||MB.note);dirty.chart=true};
+  $('mbOnly').onchange=()=>{MB.only=$('mbOnly').checked?1:0;store.set('ppfut.mbOnly',MB.only);lvlRule();dirty.ui=dirty.chart=true};
   $('mbQuiz').onchange=()=>{MB.quiz=$('mbQuiz').checked?1:0;store.set('ppfut.mbQuiz',MB.quiz);if(!MB.quiz)mbStop();else if(!MB.on)$('mbOn').click()};
   const go=(date,start)=>{$('mbDlg').close();if(date){BLIND=null;$('selDate').value=date}$('selStart').value=start;reload()};
-  $('mbDlg').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>go(b.dataset.d,mbDay(D.sym,b.dataset.d)?'09:30':'18:00'));
-  if(older.length)$('mbOlder').onchange=()=>{const v=$('mbOlder').value;if(v)go(v,mbDay(D.sym,v)?'09:30':'18:00')};
+  $('mbDlg').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>go(b.dataset.d,mbHasAm(D.sym,b.dataset.d)?'09:30':'18:00'));
+  if(older.length)$('mbOlder').onchange=()=>{const v=$('mbOlder').value;if(v)go(v,mbHasAm(D.sym,v)?'09:30':'18:00')};
   if(n)$('mbNightGo').onclick=()=>go(null,'18:00');
   $('mbDone').onclick=()=>$('mbDlg').close();
   playing=false;updatePlayBtn();
@@ -3137,6 +3226,8 @@ function mbStop(){$('mbCard').hidden=true;MB.ask=false;MB.pending=[]}
 const mb12=h=>{let [a,b]=h.split(':').map(Number);return (a%12||12)+':'+String(b).padStart(2,'0')+(a<12?' AM':' PM')};
 const mbT=j=>mb12(hm(D.bars[j][0]));
 function mbTick(){
+  if(MB.on)for(const p of MB.posts)if(!p.told&&nowT()>=p.t){p.told=true;dirty.chart=true;
+    toast(`Mamba, ${mb12(p.h)}: ${p.setup?p.setup.map(fx).join(' → '):''}${p.list?' and '+p.levels.length+' levels':''}`,'',8000)}
   if(!MB.day||!MB.on)return;
   const c=$('mbCard');
   if(!c.hidden){if(MB.ask)return;c.hidden=true}      // an unanswered question holds everything; a note just goes away
@@ -3201,10 +3292,16 @@ function mbDraw(g,tags){
     }
     return;
   }
-  const L=[[d.over[0],'Morning long over',1,0],[d.over[1],'Morning long PT1',1,1],[d.over[2],'Morning long PT2',1,1],[d.under[0],'Morning short under',-1,0],[d.under[1],'Morning short PT1',-1,1],[d.under[2],'Morning short PT2',-1,1]];
+  // a callout: where it starts and where it's going; a morning list adds its other levels, dotted
+  const calls=()=>{const L=[],used=new Set();
+    for(const p of mbPosts())if(p.setup){const dir=p.setup[1]>p.setup[0]?1:-1;p.setup.forEach((x,i)=>{if(!used.has(x)){used.add(x);L.push([x,i?'Target':dir>0?'Mamba long':'Mamba short',dir,i])}})}
+    for(const p of mbPosts())for(const x of p.levels)if(!used.has(x)){used.add(x);L.push([x,'',0,1])}
+    return L};
+  const L=set==='call'?calls():[[d.over[0],'Morning long over',1,0],[d.over[1],'Morning long PT1',1,1],[d.over[2],'Morning long PT2',1,1],[d.under[0],'Morning short under',-1,0],[d.under[1],'Morning short PT1',-1,1],[d.under[2],'Morning short PT2',-1,1]];
   for(const [p,name,dir,dash] of L){
-    const y=yOf(g,p);if(y<-4||y>g.h+4)continue;const col=dir>0?'#22ab94':'#f7525f',yy=Math.round(y)+.5;
+    const y=yOf(g,p);if(y<-4||y>g.h+4)continue;const col=dir>0?'#22ab94':dir<0?'#f7525f':'#a8842a',yy=Math.round(y)+.5;
     cx.strokeStyle=col;cx.lineWidth=dash?1:2;cx.setLineDash(dash?[6,4]:[]);cx.beginPath();cx.moveTo(0,yy);cx.lineTo(g.w,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1;
+    if(!name){tags.push({price:p,color:col});continue}
     cx.font=FONT();cx.textAlign='left';cx.textBaseline='middle';const tw=cx.measureText(name).width;
     const lx=isPhone()&&yy>g.h-60?66:6;      // clear of the jump-to-latest button
     const nx=yy<TOP?g.w-tw-16:lx,ny=yy<TOP?TOP+6+19*top++:yy;
