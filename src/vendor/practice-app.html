@@ -618,6 +618,26 @@ h3{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:11px}
 .tf{border-radius:4px;color:var(--text);font-family:var(--sans);font-weight:500}
 .tf:hover{background:var(--hov)}
 .tf.on{background:transparent;border-color:transparent;color:var(--acc);font-weight:600}
+.tfm{flex:0 0 auto;min-height:30px;padding:0 11px;border:0;border-right:1px solid var(--line2);border-radius:0;background:transparent;color:var(--dim);font-size:12.5px;font-weight:600;cursor:pointer}
+.tfm.on{color:#f0b90b}
+.tfm[hidden]{display:none}
+#mbDlg{max-height:calc(100dvh - 24px);overflow:auto}
+#mbDlg h4{margin:16px 0 8px;font-size:13px;font-weight:500;color:#9598a1}
+#mbDlg .mb-now{border:1px solid var(--line2);border-left:3px solid #f0b90b;border-radius:6px;padding:12px;font-size:13.5px;line-height:1.6}
+#mbDlg .mb-now b{color:#f0f3fa}
+#mbDlg .mb-now h4{margin:10px 0 2px}
+#mbDlg .mb-lv{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px 12px;margin-top:8px;align-items:baseline;font-variant-numeric:tabular-nums}
+#mbDlg .mb-lv i{font-style:normal;font-size:12px;color:#787b86}
+#mbDlg .mb-opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line2);cursor:pointer;font-size:14px;color:#f0f3fa}
+#mbDlg .mb-opt small{display:block;font-size:12.5px;color:#9598a1;margin-top:2px;line-height:1.4}
+#mbDlg .mb-opt input{width:20px;height:20px;flex:0 0 auto;accent-color:#2962ff}
+#mbDlg select{width:100%;height:42px;font-size:16px}
+#mbDlg .mute{color:#787b86}
+.wk{padding:9px 0;border-bottom:1px solid var(--line2)}
+.wk-h{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.wk .wkb{height:5px;border-radius:3px;background:#2a2e39;overflow:hidden;margin:6px 0}
+.wk .wkb i{display:block;height:100%;background:#2962ff}
+.wk small{color:var(--dim);font-size:12px}
 .badge{border-color:transparent;border-radius:4px;color:var(--text);font-weight:500}
 .badge:hover{background:var(--hov);border-color:transparent}
 .badge.on{background:transparent;border-color:transparent;color:var(--acc)}
@@ -849,6 +869,8 @@ th{border-color:var(--line2);color:var(--dim);letter-spacing:.4px}
   </ol>
   <div class="kd-btns"><button id="introRules" type="button">See the rules</button><button class="pri" id="introGo" type="button">Start practicing</button></div>
 </dialog>
+<dialog id="mbDlg" class="kd"></dialog>
+<dialog id="mbAskDlg" class="kd"></dialog>
 <div class="ovl" id="dbf" hidden>
   <div class="ovl-card" role="dialog" aria-modal="true" aria-labelledby="dbfTitle">
     <div class="tour-step">Debrief</div>
@@ -1432,6 +1454,124 @@ fetch('sessions/index.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then
   if(typeof renderSessRow==='function')renderSessRow();
   if(S.tab==='setup')pane();
 }).catch(()=>{});
+/* ================= Mamba's levels ================= */
+/*
+ * What Mamba posted in Discord, from the same file the futures page reads:
+ * the SPY Over / Under list each morning, single pivots on any ticker during
+ * the day, and the options actually bought. Nothing shows before the minute
+ * it was posted. With "Only trade his levels" on, a replay starts at the
+ * first post for that ticker and nothing opens before it.
+ */
+const MB={on:1,only:1,by:{},ready:false,asked:''};
+try{const v=JSON.parse(localStorage.getItem('mpMamba'));if(v)Object.assign(MB,{on:v.on?1:0,only:v.only?1:0});}catch(e){}
+const mbSave=()=>saveJSON('mpMamba',{on:MB.on,only:MB.only});
+/** A post's clock time as minutes since 9:30; before the open counts as the open. */
+const mbMin=t=>Math.max(1,(+t.slice(0,2))*60+ +t.slice(3)-570);
+const mb12=t=>{const h=+t.slice(0,2);return (h%12||12)+t.slice(2)+(h<12?' AM':' PM');};
+/** Everything posted for one ticker on one day, oldest first. */
+function mbPosts(sym,date){
+  const d=MB.by[date];if(!d)return [];
+  const out=[];
+  if(sym==='SPY'&&d.spy)out.push({k:'list',time:d.spy.posted,over:d.spy.over,under:d.spy.under});
+  (d.pivots||[]).forEach(p=>{if(p.sym===sym)out.push({k:'piv',...p,dir:p.to?(p.to>p.from?1:-1):p.dir==='up'?1:-1});});
+  (d.plays||[]).forEach(p=>{if(p.sym===sym)out.push({k:'play',...p});});
+  return out.map(p=>({...p,m:mbMin(p.time)})).sort((a,b)=>a.m-b.m);
+}
+const mbHas=(sym,date)=>mbPosts(sym,date).some(p=>!p.add);
+const mbNow=()=>S&&S.replay?mbPosts(S.ticker,S.replay.date).filter(p=>p.m<=S.cursor):[];
+/** The newest pivot posted by now; one post can hold several, so it is a list. */
+function mbPiv(now){const a=now.filter(p=>p.k==='piv');return a.length?a.filter(p=>p.m===a[a.length-1].m):[];}
+const mbOff=()=>!!(MB.only&&MB.ready&&S.replay&&!mbNow().length);
+const mbPlayTxt=p=>Number(p.strike)+(p.type==='call'?'c':'p')+' at '+p.price.toFixed(2);
+const mbPivTxt=p=>p.from.toFixed(2)+(p.to?' → '+p.to.toFixed(2):p.dir>0?' and up':' and down');
+/** One line on the chart: what is showing, or why nothing is. */
+function mbState(){
+  if(!MB.ready||!S.replay||!(MB.on||MB.only))return null;
+  const all=mbPosts(S.ticker,S.replay.date),now=mbNow(),pv=mbPiv(now);
+  if(!all.length)return ['#787b86','Mamba: nothing on '+S.ticker+' this day'];
+  if(!now.length)return ['#787b86','Mamba: nothing posted yet'];
+  if(pv.length)return ['#f0b90b','Mamba: pivot, '+mb12(pv[0].time)];
+  return ['#f0b90b',now.some(p=>p.k==='list')?'Mamba: morning levels':'Mamba: a buy, no levels'];
+}
+/** The lines to draw: [price, name, direction, target?, faded?]. */
+function mbLines(){
+  if(!MB.on||!MB.ready||!S.replay)return [];
+  const now=mbNow(),pv=mbPiv(now),l=now.find(p=>p.k==='list'),L=[];
+  pv.forEach(p=>{L.push([p.from,p.dir>0?'Pivot long':'Pivot short',p.dir,0,0]);if(p.to)L.push([p.to,'Pivot target',p.dir,1,0]);});
+  if(l){const old=pv.length?1:0,used=new Set(L.map(x=>x[0]));
+    [[l.over,1,'Long over'],[l.under,-1,'Short under']].forEach(([v,dir,name])=>v.forEach((p,i)=>{if(!used.has(p))L.push([p,i?(dir>0?'Long':'Short')+' PT'+i:name,dir,i?1:0,old]);}));}
+  return L;
+}
+/** Called as each minute prints: says so when a post lands. */
+function mbTick(){
+  if(!MB.ready||!S.replay||S.cursor<=1||!(MB.on||MB.only))return;
+  mbPosts(S.ticker,S.replay.date).filter(p=>p.m===S.cursor).forEach(p=>{
+    const t=p.k==='list'?'Mamba’s SPY levels: over '+p.over.join(' → ')+' · under '+p.under.join(' → ')
+      :p.k==='piv'?'Mamba posted a pivot: '+S.ticker+' '+mbPivTxt(p):'Mamba '+(p.add?'bought more ':'bought ')+S.ticker+' '+mbPlayTxt(p);
+    log(mb12(p.time)+' — '+t,'hl');hint(t);});
+}
+/** The replay opens at the first post for this ticker, not before it. */
+function mbStart(){
+  if(!MB.only||!MB.ready||!S.replay)return;
+  const f=mbPosts(S.ticker,S.replay.date)[0];if(!f||f.m<=S.cursor)return;
+  stepMinutes(Math.min(f.m,MPD-1)-S.cursor);S.brkMin=S.brk?S.brkMin:null;
+  log('Starting at '+mb12(f.time)+', when Mamba posted.','hl');hint('Starting at '+mb12(f.time)+', when Mamba posted.');
+}
+/** A day with nothing from Mamba on this ticker: offer one that has it. */
+function mbAsk(){
+  if(!MB.ready||!S.replay||!(MB.on||MB.only)||mbHas(S.ticker,S.replay.date))return;
+  const key=S.sid;if(MB.asked===key||document.querySelector('dialog[open]'))return;MB.asked=key;
+  const mine=libDates(S.ticker).some(d=>mbHas(S.ticker,d)),dlg=$('mbAskDlg');
+  dlg.innerHTML='<h3>No Mamba levels for this day</h3><p class="kd-note">Mamba has nothing saved on <b>'+S.ticker+'</b> for '+(S.blind?'this day':'<b>'+dayName(S.replay.date)+'</b>')+'. Want to practice a day that has something?</p>'+
+    '<div class="kd-btns"><button type="button" id="mbaStay">'+(MB.only?'Just watch':'Stay here')+'</button>'+(mine&&S.ticker!=='SPY'?'<button type="button" id="mbaSame">Another '+S.ticker+' day</button>':'')+'<button type="button" class="pri" id="mbaGo">'+(mine&&S.ticker==='SPY'?'Pick another day':'Go to a SPY day')+'</button></div>';
+  $('mbaStay').onclick=()=>dlg.close();
+  if($('mbaSame'))$('mbaSame').onclick=()=>{dlg.close();startSession(S.ticker,mbRandom(S.ticker));};
+  $('mbaGo').onclick=()=>{dlg.close();startSession('SPY',mbRandom('SPY'));};
+  dlg.showModal();
+}
+function mbRandom(sym){
+  const seen=new Set(seenDays()),all=libDates(sym).filter((d,i)=>i>=MIN_HIST&&mbHas(sym,d)&&!(S.replay&&S.ticker===sym&&S.replay.date===d));
+  const fresh=all.filter(d=>!seen.has(sym+'|'+d)),use=fresh.length?fresh:all;
+  return use.length?{symbol:sym,date:use[Math.floor(Math.random()*use.length)],lib:!!LIB}:undefined;
+}
+/** The card behind the Mamba button. */
+function mbOpen(){
+  stopAuto();
+  const dlg=$('mbDlg'),now=mbNow(),date=S.replay&&S.replay.date,all=date?mbPosts(S.ticker,date):[],l=now.find(p=>p.k==='list');
+  const pv=now.filter(p=>p.k==='piv'),pl=now.filter(p=>p.k==='play'),n2=v=>v.toFixed(2);
+  let box='';
+  if(l)box+='<div>SPY levels, '+mb12(l.time)+' ET</div><div class="mb-lv"><i></i><i>Entry</i><i>Target PT1</i><i>Target PT2</i>'+
+    '<span class="up">Calls over</span><b>'+n2(l.over[0])+'</b><span>'+n2(l.over[1])+'</span><span>'+n2(l.over[2])+'</span>'+
+    '<span class="dn">Puts under</span><b>'+n2(l.under[0])+'</b><span>'+n2(l.under[1])+'</span><span>'+n2(l.under[2])+'</span></div>';
+  if(pv.length)box+='<h4>Pivots</h4>'+pv.map(p=>'<div>'+mb12(p.time)+': <b>'+mbPivTxt(p)+'</b></div>').join('');
+  if(pl.length)box+='<h4>What Mamba bought</h4>'+pl.map(p=>'<div>'+mb12(p.time)+': <b>'+mbPlayTxt(p)+'</b>'+(p.add?', added':p.exp==='1dte'?', next-day expiry':p.exp?', longer expiry':'')+'</div>').join('');
+  if(!all.length)box='Mamba posted nothing on '+S.ticker+' this day.';
+  else if(now.length<all.length)box+='<div class="mute" style="margin-top:8px">'+(now.length?'More comes':'The first post comes')+' later in this replay.</div>';
+  const days=libDates(S.ticker).filter(d=>mbHas(S.ticker,d)).sort().reverse();
+  dlg.innerHTML='<h3>Mamba’s levels</h3><p class="kd-note">SPY levels, pivots and option buys Mamba really posted in Discord. Each shows up at the minute it was posted.</p>'+
+    '<h4>'+S.ticker+(S.blind||!date?', this day':', '+dayName(date))+'</h4><div class="mb-now">'+box+'</div>'+
+    '<label class="mb-opt"><span>Show the lines on the chart</span><input type="checkbox" id="mbOn"'+(MB.on?' checked':'')+'></label>'+
+    '<label class="mb-opt"><span>Only trade his levels<small>The replay starts at the first post, and new trades wait until then</small></span><input type="checkbox" id="mbOnly"'+(MB.only?' checked':'')+'></label>'+
+    (days.length?'<h4>'+S.ticker+' days with levels ('+days.length+')</h4><select id="mbDay" aria-label="Days with levels"><option value="">Choose a day</option>'+days.map(d=>'<option value="'+d+'"'+(!S.blind&&d===date?' selected':'')+'>'+dayName(d)+'</option>').join('')+'</select>':'')+
+    '<div class="kd-btns"><button type="button" class="pri" id="mbDone">Done</button></div>';
+  $('mbOn').onchange=e=>{MB.on=e.target.checked?1:0;mbSave();renderAll();};
+  $('mbOnly').onchange=e=>{MB.only=e.target.checked?1:0;mbSave();renderAll();};
+  if($('mbDay'))$('mbDay').onchange=e=>{const d=e.target.value;if(d){dlg.close();if(!startSession(S.ticker,{symbol:S.ticker,date:d,lib:!!LIB}))renderSessRow();}};
+  $('mbDone').onclick=()=>dlg.close();
+  dlg.showModal();
+}
+fetch('futures/mamba.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j||!Array.isArray(j.days))return;
+  j.days.forEach(d=>{if(d.spy||d.pivots||d.plays)MB.by[d.date]=d;});
+  MB.ready=Object.keys(MB.by).length>0;if(!MB.ready||!S)return;
+  // The page opened on a day before this arrived. Untouched, it can still follow the rule.
+  const fresh=S.cursor===1&&!S.pos&&!S.trades.length&&!S.orders.length;
+  if(fresh&&S.replay&&MB.only){
+    if(!mbHas(S.ticker,S.replay.date))return void startSession(undefined,randomReplay());
+    mbStart();
+  }
+  renderSessRow();renderAll();
+}).catch(()=>{});
 function libDates(sym){return LIB&&LIB[sym]?LIB[sym]:PICK.filter(r=>r.symbol===sym).map(r=>r.date).sort();}
 function libSymbols(){return LIB?Object.keys(LIB).sort():[...new Set(PICK.map(r=>r.symbol))].sort();}
 function libSize(){return libSymbols().reduce((a,s)=>a+libDates(s).length,0);}
@@ -1493,6 +1633,7 @@ function randomReplay(symbol){
   let pool=[];
   syms.forEach(s=>{const ds=libDates(s);ds.forEach((d,i)=>pool.push({symbol:s,date:d,depth:i}));});
   if(!pool.length)return null;
+  if(MB.only&&MB.ready){const m=pool.filter(r=>mbHas(r.symbol,r.date));if(m.length)pool=m;}   // only days there is something to trade
   const deep=pool.filter(r=>r.depth>=WANT_HIST),ok=pool.filter(r=>r.depth>=MIN_HIST);
   const best=Math.max.apply(null,pool.map(r=>r.depth));
   let use=deep.length?deep:ok.length?ok:pool.filter(r=>r.depth===best);
@@ -1561,7 +1702,9 @@ function init(ticker,regime,vm,seed,replayPick){
     log('Generated session — '+ticker+'. No recorded days are embedded, so this is a simulated random walk.','y');
   }
   loadRecordedOptions(ticker,live?live.date:null);
+  mbStart();
   resize();renderAll();
+  setTimeout(mbAsk,0);
 }
 function log(t,c){S.log.push({t,c});if(S.tab==='tape')pane();}
 
@@ -1721,6 +1864,7 @@ function stepMinutes(n){
     }
     fillOrders(b,S.cursor);
     if(S.pos)manage(b,S.cursor);
+    mbTick();
   }
   S.cache={};
   if(S.cursor>=MPD)settleExpiry();
@@ -2062,6 +2206,8 @@ function scale(){
   const todayVis=vis.some(b=>b.day===HISTN),daySpan=new Set(vis.map(b=>b.day)).size;
   if(S.ind.or&&S.or&&todayVis&&daySpan<=2){naLo=Math.min(naLo,S.or.lo);naHi=Math.max(naHi,S.or.hi);}
   if(S.pos)[S.pos.stopU,S.pos.targetU].forEach(v=>{if(v!=null){naLo=Math.min(naLo,v);naHi=Math.max(naHi,v);}});
+  if(todayVis&&daySpan<=2){const r=naHi-naLo||1,a=mbLines(),pick=a.filter(l=>!l[4]&&(!l[3]||l[1]==='Pivot target'));
+    pick.forEach(l=>{if(l[0]>naHi&&l[0]<naHi+r*.6)naHi=l[0];if(l[0]<naLo&&l[0]>naLo-r*.6)naLo=l[0];});}
   const naPad=(naHi-naLo)*.07||1;naLo-=naPad;naHi+=naPad;
   // A manual stretch (drag or pinch on the price axis) is honoured only while
   // it still roughly covers what has scrolled into view. Panning or zooming
@@ -2218,6 +2364,11 @@ function draw(){
       const y=G.y(v);if(y<padT+4||y>padT+ph-4)return;
       ln(padL,y,w-padR,y,c,1,[2,4]);ltag(k+' '+v.toFixed(2),y-1,c);});
   }
+  // Mamba's lines. Once there is a pivot, the morning list steps back.
+  if(todayVis&&zoomedIn)mbLines().forEach(([v,name,dir,tgt,old])=>{
+    const y=G.y(v);if(y<padT+4||y>padT+ph-4)return;
+    const c=(dir>0?'#22ab94':'#f7525f')+(old?'80':'');
+    ln(padL,y,w-padR,y,c,tgt||old?1:2,tgt?[6,4]:[]);ltag(name+' '+v.toFixed(2),y-1,c);});
   // Standard floor-trader pivots: PP, R1-R3 and S1-S3 from yesterday's high,
   // low and close, held fixed for the whole session (unlike the levels above,
   // this only needs a prior day to exist at all).
@@ -2372,6 +2523,16 @@ function draw(){
     const X=G.x(bi),Y=G.y(p);cx.beginPath();cx.arc(X,Y,4,0,6.284);
     if(fill){cx.fillStyle=col;cx.fill();}else{cx.strokeStyle=col;cx.lineWidth=1.4;cx.stroke();}}
 
+  // where Mamba bought: a gold triangle under (calls) or over (puts) the candle
+  const stack={};   // two contracts bought in one candle: their names sit one above the other
+  if(MB.on&&MB.ready&&zoomedIn)mbNow().filter(p=>p.k==='play').forEach(p=>{
+    const mi=Math.min(todayStart()+p.m-1,revealed()-1);let bi=right;while(bi>=left&&B[bi].s>mi)bi--;   // the candle it happened in
+    if(bi<left||mi>B[right].e)return;
+    const b=B[bi],up=p.type==='call',X=G.x(bi),Y=up?G.y(b.l)+7:G.y(b.h)-7,d=up?1:-1;
+    cx.save();cx.fillStyle='#f0b90b';cx.beginPath();cx.moveTo(X,Y);cx.lineTo(X-5,Y+8*d);cx.lineTo(X+5,Y+8*d);cx.closePath();cx.fill();
+    if(!p.add){cx.font=cfont(F-1,600);cx.textAlign='center';cx.textBaseline='middle';const t=Number(p.strike)+(up?'c ':'p ')+p.price.toFixed(2),tw=cx.measureText(t).width;
+      const tx=Math.max(padL+tw/2+4,Math.min(w-padR-tw/2-4,X)),ty=Y+(18+16*(stack[bi]=(stack[bi]||0)+1)-16)*d;cx.fillStyle='rgba(19,23,34,.85)';cx.fillRect(tx-tw/2-3,ty-8,tw+6,16);cx.fillStyle='#f0b90b';cx.fillText(t,tx,ty);}
+    cx.restore();});
   S.draw.forEach((d,k)=>shape(d,0,k));if(S.pend)shape(S.pend,1,-1);
   flushLtags();
   cx.restore();   // end of the second price-pane clip
@@ -2410,6 +2571,9 @@ function draw(){
         .forEach(([k,v])=>{put(k+' ','#787b86');put(v+'  ',vc);});
       cx.restore();}
   }
+  {const m=mbState();if(m){cx.save();cx.font=cfont(F-1,600);cx.textBaseline='top';const X=padL+6,Y=padT+6+(w<600?F+6:0),tw=cx.measureText(m[1]).width;
+    cx.fillStyle='rgba(19,23,34,.85)';cx.fillRect(X-3,Y-3,tw+6,F+5);cx.fillStyle=m[0];cx.fillText(m[1],X,Y);cx.restore();}
+   const b=$('bMamba');if(b){b.hidden=!MB.ready;b.classList.toggle('on',!!(MB.on&&m&&m[0]!=='#787b86'));}}
   $('fit').classList.toggle('show',!!S.yMan||S.view.right!=null||S.view.blank>0);
 }
 function shape(d,prev,k){
@@ -2749,7 +2913,9 @@ function buyBlock(bull){return holdBlock(bull)||ruleBlock(bull,ticketQty(S.mode=
 function holdBlock(bull){
   if(S.cursor>=MPD)return {s:'Session over',l:'The session is over. Restart or load a new day.'};
   if(S.ended)return {s:'Day ended',l:'You ended this day. Load a new one to keep going.'};
-  const p=S.pos;if(!p)return null;
+  const p=S.pos;
+  if(!p&&mbOff())return {s:'No Mamba levels yet',l:'“Only trade his levels” is on, and Mamba has posted nothing on '+S.ticker+(mbPosts(S.ticker,S.replay.date).length?' yet. It opens when the first post lands.':' this day. Pick another day, or switch it off under Mamba.')};
+  if(!p)return null;
   if(S.mode==='options'){
     const type=bull?'call':'put';
     if(p.kind!=='option')return {s:'Holding shares',l:'Close the share position first.'};
@@ -2787,7 +2953,7 @@ function goText(bull,qty){
  */
 function ticketKey(){
   const p=S.pos;
-  return [S.ticker,S.seed,S.replay?S.replay.date:'',S.mode,S.strike,S.exDays,S.oType,S.cursor>=MPD,RULES.on,S.ended,!!S.or,
+  return [S.ticker,S.seed,S.replay?S.replay.date:'',S.mode,S.strike,S.exDays,S.oType,S.cursor>=MPD,RULES.on,S.ended,!!S.or,mbOff(),
     p?[p.kind,p.optType,p.strike,p.exDays,p.dir,p.qty].join(':'):'-',S.orders.length,S.trades.length].join('|');
 }
 /** A new bar: the same ticket, new numbers. */
@@ -3924,6 +4090,18 @@ function streakDays(){
   let n=0;while(days.has(key())){n++;d.setDate(d.getDate()-1);}
   return n;
 }
+/** Rules kept, one row per calendar week (Monday to Sunday), newest first. */
+function weeksHtml(ts){
+  const W=new Map(),mon=t=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime();};
+  ts.forEach(t=>{const k=mon(t.at);if(!W.has(k))W.set(k,[]);W.get(k).push(t);});
+  const now=mon(Date.now()),sd=x=>new Date(x).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const rows=[...W].sort((a,b)=>b[0]-a[0]).slice(0,8);
+  return '<div class="rsec"><h3>Plans kept, week by week</h3>'+(rows.length?rows.map(([k,v])=>{
+    const kept=v.filter(t=>!(t.flags||[]).length).length,pc=Math.round(kept/v.length*100),net=v.reduce((a,t)=>a+t.net,0),days=new Set(v.map(t=>new Date(t.at).toDateString())).size;
+    return '<div class="wk"><div class="wk-h"><b>'+(k===now?'This week':sd(k)+' – '+sd(k+6*864e5))+'</b><span class="'+(pc>=80?'up':pc<50?'dn':'')+'">'+pc+'% kept</span></div><div class="wkb"><i style="width:'+pc+'%"></i></div>'+
+      '<small>'+kept+' of '+v.length+' trades with no rule broken · '+days+' day'+(days===1?'':'s')+' · '+sgn(net)+'</small></div>';}).join('')
+    :'<p class="empty" style="margin:0">Your first closed trade starts it.</p>')+'</div>';
+}
 function renderRecord(){
   const ts=recTrades(),s=recStats(ts),all=LEDGER.trades.length,bal=balance();
   const sess=LEDGER.sessions.slice().sort((a,b)=>(a.startedAt||'')<(b.startedAt||'')?1:-1);
@@ -3946,6 +4124,7 @@ function renderRecord(){
       tile('Discipline',s.score==null?'—':Math.round(s.score)+'/100',s.score==null?'':s.score>=90?'up':s.score>=70?'':'dn',s.clean+' of '+s.n+' clean')+
       tile('Days practised',String(days),'',streak+'-day streak · '+LEDGER.sessions.length+' session'+(LEDGER.sessions.length===1?'':'s'))+
     '</div>'+
+    weeksHtml(ts)+
     '<div class="rsec"><h3>Equity <i>'+(ts.length<all?ts.length+' of '+all+' trades shown':'every closed practice trade, in order')+'</i></h3>'+eqSvg(s.eq)+'</div>'+
     (flagRows.length||gb
       ?'<div class="rsec"><h3>What the habits cost</h3><p class="empty" style="margin:0 0 6px">Every trade that broke a rule, totalled. A habit in profit is listed too, on purpose: a chase that got lucky is still a chase.</p>'+
@@ -4071,7 +4250,7 @@ function renderSessRow(){
     // empty higher timeframes. Still pickable, but labelled so it is no surprise.
     const depth=libDates(S.ticker).filter(x=>x<d).length;
     const note=depth===0?' · no history':depth<MIN_HIST?' · thin history':'';
-    html+='<option value="'+d+'"'+(cur===d?' selected':'')+'>'+dayName(d)+note+'</option>';
+    html+='<option value="'+d+'"'+(cur===d?' selected':'')+'>'+dayName(d)+(MB.ready&&mbHas(S.ticker,d)?' · Mamba':'')+note+'</option>';
   }
   if(group)html+='</optgroup>';
   sel.innerHTML=html;
@@ -4139,6 +4318,8 @@ TFS.forEach(t=>{const b=document.createElement('button');b.className='tf'+(t.k==
     S.tf=t.k;S.cache={};S.view.right=null;S.view.blank=0;S.yMan=null;
     S.view.count=window.innerWidth<600?46:80;renderAll();};
   tfbar.appendChild(b);});
+{const b=document.createElement('button');b.id='bMamba';b.className='tfm';b.type='button';b.hidden=true;b.textContent='Mamba';b.title='Mamba’s levels, pivots and option buys for this day';b.onclick=mbOpen;tfbar.prepend(b);}
+for(const id of ['mbDlg','mbAskDlg'])$(id).addEventListener('click',e=>{if(e.target===$(id))$(id).close();});
 const INDS=[
   ['fib','auto fib','Fib retracements and extensions of the last swing on the chart, following it as it runs'],
   ['or','range','Opening range: the high and low of the first 15 minutes'],

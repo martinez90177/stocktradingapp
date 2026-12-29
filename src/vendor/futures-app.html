@@ -330,6 +330,12 @@ aside .ohead{display:none}
 .rule.off{opacity:.6}
 .rule.pulse{animation:pulse 1s ease 3}
 @keyframes pulse{50%{background:#ff98001f}}
+.wk{padding:9px 0;border-bottom:1px solid var(--line2)}
+.wk-h{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.wk-h b{font-weight:500;color:var(--strong)}
+.wk .bar{height:5px;border-radius:3px;background:#2a2e39;overflow:hidden;margin:6px 0}
+.wk .bar i{display:block;height:100%;background:#2962ff}
+.wk small{color:var(--mute);font-size:12px}
 #attemptLine{font-size:12px;color:var(--mute);margin-top:12px}
 .kv{display:grid;grid-template-columns:1fr auto;gap:6px 8px;font-size:13px}
 .kv span:nth-child(odd){color:var(--mute)}
@@ -712,6 +718,8 @@ dialog .btns button.on:hover{background:var(--accentH)}
       <h4>Trades <span class="acts"><button id="bCsv">Export CSV</button><button id="bReset" title="Start a fresh evaluation attempt">New attempt</button></span></h4>
       <div class="kv" id="stats" style="margin-bottom:10px"></div>
       <div id="tradeBox" class="mute">No trades yet</div>
+      <h4 style="margin-top:18px">Plans kept, week by week</h4>
+      <div id="weekBox"></div>
     </div>
     <div class="card" data-sec="info" style="border-bottom:0">
       <p class="hint" style="margin:0">Real NQ, MNQ, ES and MES one-minute bars, replayed with no invented prices. Each candle is stepped through open, extremes and close; with a trade on, the move against you comes first, so a stop and a target inside one candle resolve to the stop. Fills are simulated. Practice only, not advice.</p>
@@ -855,6 +863,8 @@ let ACC=store.get('ppfut.acc',null)||newAcc(0);
 if(!ACC.n)ACC.n=1;
 /* every attempt that ended (failed, passed, or reset), newest last */
 let HIST=store.get('ppfut.hist',[]);
+/* every closed trade by the day it was practised: outlives a new attempt, feeds the week by week score */
+let WLOG=store.get('ppfut.log',null)||ACC.trades.map(t=>({at:0,net:t.net,...(t.hits?{k:t.by==='hand'?0:1}:{})}));
 const saveAcc=()=>{ACC.trades=ACC.trades.slice(-1000);store.set('ppfut.acc',ACC)};
 const isPhone=()=>matchMedia('(max-width:900px)').matches;
 const coarse=()=>matchMedia('(pointer:coarse)').matches;
@@ -1169,6 +1179,7 @@ function startRT(side,t){RT={side,t0:t,qIn:0,cIn:0,qOut:0,cOut:0,pnl:0,fees:0,ma
 function finishRT(t){
   const r=RT;RT=null;if(!r||!r.qIn)return;
   ACC.trades.push({sym:D.sym,date:D.date,side:r.side,qty:r.max,entry:r.cIn/r.qIn,exit:r.qOut?r.cOut/r.qOut:0,gross:r.pnl,fees:r.fees,net:r.pnl-r.fees,t0:r.t0,t1:t,pv:I().pv,...(SET.hits?{hits:1,by:r.by||'time'}:{})});
+  WLOG.push({at:Date.now(),net:Math.round((r.pnl-r.fees)*100)/100,...(SET.hits?{k:r.by==='hand'?0:1}:{})});WLOG=WLOG.slice(-3000);store.set('ppfut.log',WLOG);
   if(SET.hits){
     const kept=r.by!=='hand',pts=(r.cOut/r.qOut-r.cIn/r.qIn)*r.side,pt=(pts<0?'\u2212':'+')+Math.abs(pts).toFixed(2)+' pts';
     DAY.n=(DAY.n||0)+1;if(kept)DAY.kept=(DAY.kept||0)+1;
@@ -1533,7 +1544,7 @@ function hitsGate(side,type,price,qty,br,lmt,tif,planned){
 /** Mamba's levels that count right now, all of them. */
 function planLevels(){
   const set=mbSet();
-  return set==='am'?[...MB.day.over,...MB.day.under]:set==='pm'?MB.night.levels||[]:set==='call'?mbPosts().flatMap(p=>p.levels):[];
+  return set==='am'?[...(mbPiv()?mbPiv().setup:[]),...MB.day.over,...MB.day.under]:set==='pm'?MB.night.levels||[]:set==='call'?mbPosts().flatMap(p=>p.levels):[];
 }
 function openPlan(side,type,price,qty,br,lmt,tif){
   const tk=I().tick,was=playing;playing=false;updatePlayBtn();
@@ -1811,7 +1822,7 @@ function geom(){
   if(D){
     const s0=hi-lo,ps=[];
     if(P.q)ps.push(P.avg);for(const o of ORD)if(P.q||!o.ro)ps.push(o.price);
-    if(MB.on&&mbSet()==='am'&&view.follow)ps.push(MB.day.over[0],MB.day.under[0]);   // both of his entry lines stay in view
+    if(MB.on&&mbSet()==='am'&&view.follow)ps.push(...(mbPiv()?mbPiv().setup:[MB.day.over[0],MB.day.under[0]]));   // both of his entry lines stay in view
     if(MB.on&&mbSet()==='call'&&view.follow)for(const p of mbPosts())if(p.setup)ps.push(...p.setup);
     if(MB.on&&mbSet()==='pm'&&MB.night.setup&&view.follow)ps.push(...MB.night.setup);
     if(tvOn()&&!pvHidden&&orderPanelVisible()){ps.push(tvEntry());if(TK.tpOn)ps.push(tvTP());if(TK.slOn)ps.push(tvSL())}
@@ -2699,7 +2710,22 @@ function renderOrders(){
   $('ordBox').innerHTML=ORD.length?'<table>'+ORD.map(o=>`<tr><td class="${o.side>0?'up':'dn'}">${o.side>0?'BUY':'SELL'} ${o.qty}</td><td>${o.tag||(o.type==='limit'?'LMT':o.type==='stoplimit'?'STP LMT '+fx(o.lmt):'STP')}${o.br?` <span class="mute">${o.br.tp?'+TP':''}${o.br.sl?'+SL':''}</span>`:''}</td><td>${fx(o.price)}</td><td><button class="x" data-c="${o.id}">✕</button></td></tr>`).join('')+'</table>':'None';
 }
 $('ordBox').onclick=e=>{const c=e.target.dataset.c;if(c)cancelOrder(+c)};
+/** Plans kept, one row per calendar week (Monday to Sunday), newest first. */
+function renderWeeks(){
+  const W=new Map();
+  for(const t of WLOG){const d=new Date(t.at);d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);
+    const k=t.at?d.getTime():0;if(!W.has(k))W.set(k,{n:0,p:0,kept:0,net:0,days:new Set()});
+    const w=W.get(k);w.n++;w.net+=t.net;if(t.at)w.days.add(new Date(t.at).toDateString());if(t.k!=null){w.p++;w.kept+=t.k}}
+  const rows=[...W].sort((a,b)=>b[0]-a[0]).slice(0,8),sd=x=>new Date(x).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const m=new Date();m.setHours(12,0,0,0);m.setDate(m.getDate()-(m.getDay()+6)%7);const now=m.getTime();
+  $('weekBox').innerHTML=rows.length?rows.map(([k,w])=>{const pc=w.p?Math.round(w.kept/w.p*100):null;
+    return `<div class="wk"><div class="wk-h"><b>${!k?'Before this':k===now?'This week':sd(k)+' – '+sd(k+6*864e5)}</b><span class="${pc==null?'':pc>=80?'up':pc<50?'dn':''}">${pc==null?'No plans set':pc+'% kept'}</span></div>
+      <div class="bar"><i style="width:${pc||0}%"></i></div>
+      <small>${w.p?w.kept+' of '+w.p+' plans · ':''}${w.n} trade${w.n===1?'':'s'}${w.days.size?' · '+w.days.size+' day'+(w.days.size===1?'':'s'):''} · ${usd(w.net,true)}</small></div>`}).join('')
+    :'<div class="mute">Your first closed trade starts it. Turn on Base hits mode so every trade has a plan to keep.</div>';
+}
 function renderTrades(){
+  renderWeeks();
   const T=ACC.trades,w=T.filter(t=>t.net>0),l=T.filter(t=>t.net<=0);
   const net=T.reduce((s,t)=>s+t.net,0),gw=w.reduce((s,t)=>s+t.net,0),gl=-l.reduce((s,t)=>s+t.net,0);
   $('stats').innerHTML=`<span>Trades</span><span>${T.length}</span><span>Win rate</span><span>${T.length?Math.round(w.length/T.length*100)+'%':'-'}</span>`+
@@ -3085,6 +3111,9 @@ const mbHas=(sym,date)=>mbHasAm(sym,date)||!!mbNight(sym,date);
 const mbTag=(sym,date)=>{const n=mbNote(sym,date);return mbDay(sym,date)||n&&n.morning?' · Mamba levels':n?' · Mamba callout':mbNight(sym,date)?' · Mamba night levels':''};
 /** His list and callouts posted by now. */
 const mbPosts=()=>MB.posts.filter(p=>nowT()>=p.t);
+/** Setups he posted later in the day, on top of the morning list. The newest one posted by now is the one he's watching. */
+const mbPivs=()=>(MB.pv||[]).filter(p=>nowT()>=p.t);
+const mbPiv=()=>{const a=mbPivs();return mbSet()==='am'&&a.length?a[a.length-1]:null};
 const mbSrcT=p=>p.list?'Morning list':'Callout';
 /** Which of his two sets counts right now. Never both: after hours runs from 6 PM (or his post, if later) until the
  *  morning post or the 9:30 open; morning runs from that post until the 4 PM close. */
@@ -3098,7 +3127,7 @@ function mbSet(){
 function mbState(){
   if(!MB.on||$('bMamba').hidden)return null;
   const set=mbSet(),t=nowT(),h=hm(t);
-  if(set==='am')return['am','Mamba: morning levels'];
+  if(set==='am'){const p=mbPiv();return['am',p?'Mamba: new pivot, '+mb12(p.h):'Mamba: morning levels']}
   if(set==='call')return['am',MB.note.morning?'Mamba: morning levels':'Mamba: callout'];
   if(set==='pm')return['pm','Mamba: after-hours levels'];
   if(h>='16:00'&&h<'18:00')return['','Mamba: trading day over'];
@@ -3122,7 +3151,7 @@ function mbOutcome(j0,entry,dir,target,end){
   return{r:'-',j:null};
 }
 function mbSetup(){
-  MB.day=null;MB.ev=[];MB.k=0;MB.pending=[];MB.ask=false;$('mbCard').hidden=true;
+  MB.day=null;MB.pv=[];MB.ev=[];MB.k=0;MB.pending=[];MB.ask=false;$('mbCard').hidden=true;
   const d=D&&mbDay(D.sym,D.date);MB.note=D&&mbNote(D.sym,D.date);MB.posts=[];
   $('bMamba').hidden=!(D&&(D.sym==='MNQ'||D.sym==='NQ')&&Object.keys(MB.calls).length);
   MB.night=null;MB.nightT=MB.nightEnd=MB.postT=0;MB.dayEnd=Infinity;
@@ -3151,6 +3180,8 @@ function mbSetup(){
   MB.postT=B[J[0]][0];
   MB.nightEnd=Math.min(MB.nightEnd,MB.postT);      // the morning post replaces the after-hours list
   MB.dayEnd=B[J[J.length-1]][0]+60;
+  MB.pv=(d.pivots||[]).filter(p=>p.sym==='MNQ'&&p.to).map(p=>{const j=J.find(j=>hm(B[j][0])>=p.time);return{h:p.time,setup:[p.from,p.to],t:j==null?Infinity:B[j][0]}}).filter(p=>p.t<Infinity);
+  for(const p of MB.pv)p.told=nowT()>p.t;
   add(J[0],{k:'post'});
   const after=[d.posted,'09:35',d.data||''].sort().pop();
   for(const [side,lv,dir] of [['Over',d.over,1],['Under',d.under,-1]]){
@@ -3192,7 +3223,8 @@ function mbOpen(){
   else now=`Posted ${mb12(d.posted)} ET.${d.data?`<br>Economic data came out at ${mb12(d.data)}. He waits for it before trading.`:''}
     <div class="mb-lv"><i></i><i>Entry</i><i>Target PT1</i><i>Target PT2</i>
     <span class="up">Long over</span><b>${fx(d.over[0])}</b><span>${fx(d.over[1])}</span><span>${fx(d.over[2])}</span>
-    <span class="dn">Short under</span><b>${fx(d.under[0])}</b><span>${fx(d.under[1])}</span><span>${fx(d.under[2])}</span></div>`;
+    <span class="dn">Short under</span><b>${fx(d.under[0])}</b><span>${fx(d.under[1])}</span><span>${fx(d.under[2])}</span></div>`
+    +mbPivs().map(p=>`<div style="margin-top:8px">New pivot, ${mb12(p.h)} ET: <b>${fx(p.setup[0])} → ${fx(p.setup[1])}</b></div>`).join('');
   let night='He posted no after-hours levels for this night, so nothing is drawn.';
   if(n)night=(nowT()>=MB.nightT
     ?`Posted ${mb12(n.posted)} ET.<div class="mb-nl">${n.levels.map(p=>`<span class="${n.setup&&n.setup.includes(p)?'su':''}">${fx(p)}</span>`).join('')}</div>${n.setup?`<div>Setup he liked: <b>${fx(n.setup[0])} → ${fx(n.setup[1])}</b></div>`:''}${n.note?`<div class="mute">“${n.note.replace(/[&<>]/g,'')}”</div>`:''}`
@@ -3228,6 +3260,8 @@ const mbT=j=>mb12(hm(D.bars[j][0]));
 function mbTick(){
   if(MB.on)for(const p of MB.posts)if(!p.told&&nowT()>=p.t){p.told=true;dirty.chart=true;
     toast(`Mamba, ${mb12(p.h)}: ${p.setup?p.setup.map(fx).join(' → '):''}${p.list?' and '+p.levels.length+' levels':''}`,'',8000)}
+  if(MB.on)for(const p of MB.pv)if(!p.told&&nowT()>=p.t){p.told=true;dirty.chart=true;
+    toast(`Mamba posted a new pivot, ${mb12(p.h)}: ${p.setup.map(fx).join(' → ')}`,'',9000)}
   if(!MB.day||!MB.on)return;
   const c=$('mbCard');
   if(!c.hidden){if(MB.ask)return;c.hidden=true}      // an unanswered question holds everything; a note just goes away
@@ -3297,16 +3331,18 @@ function mbDraw(g,tags){
     for(const p of mbPosts())if(p.setup){const dir=p.setup[1]>p.setup[0]?1:-1;p.setup.forEach((x,i)=>{if(!used.has(x)){used.add(x);L.push([x,i?'Target':dir>0?'Mamba long':'Mamba short',dir,i])}})}
     for(const p of mbPosts())for(const x of p.levels)if(!used.has(x)){used.add(x);L.push([x,'',0,1])}
     return L};
-  const L=set==='call'?calls():[[d.over[0],'Morning long over',1,0],[d.over[1],'Morning long PT1',1,1],[d.over[2],'Morning long PT2',1,1],[d.under[0],'Morning short under',-1,0],[d.under[1],'Morning short PT1',-1,1],[d.under[2],'Morning short PT2',-1,1]];
-  for(const [p,name,dir,dash] of L){
-    const y=yOf(g,p);if(y<-4||y>g.h+4)continue;const col=dir>0?'#22ab94':dir<0?'#f7525f':'#a8842a',yy=Math.round(y)+.5;
-    cx.strokeStyle=col;cx.lineWidth=dash?1:2;cx.setLineDash(dash?[6,4]:[]);cx.beginPath();cx.moveTo(0,yy);cx.lineTo(g.w,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1;
+  const pv=set==='am'?mbPiv():null,pd=pv&&pv.setup[1]>pv.setup[0]?1:-1;
+  const L=set==='call'?calls():[...pv?[[pv.setup[0],pd>0?'Pivot long':'Pivot short',pd,0],[pv.setup[1],'Pivot target',pd,1]]:[],...[[d.over[0],'Morning long over',1,0],[d.over[1],'Morning long PT1',1,1],[d.over[2],'Morning long PT2',1,1],[d.under[0],'Morning short under',-1,0],[d.under[1],'Morning short PT1',-1,1],[d.under[2],'Morning short PT2',-1,1]].filter(l=>!pv||!pv.setup.includes(l[0])).map(l=>pv?[...l,1]:l)];
+  // once there's a pivot the morning list steps back: thin and faded, still named
+  for(const [p,name,dir,dash,old] of L){
+    const y=yOf(g,p);if(y<-4||y>g.h+4)continue;const col=(dir>0?'#22ab94':dir<0?'#f7525f':'#a8842a')+(old?'80':''),yy=Math.round(y)+.5;
+    cx.strokeStyle=col;cx.lineWidth=dash||old?1:2;cx.setLineDash(dash?[6,4]:[]);cx.beginPath();cx.moveTo(0,yy);cx.lineTo(g.w,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1;
     if(!name){tags.push({price:p,color:col});continue}
     cx.font=FONT();cx.textAlign='left';cx.textBaseline='middle';const tw=cx.measureText(name).width;
     const lx=isPhone()&&yy>g.h-60?66:6;      // clear of the jump-to-latest button
     const nx=yy<TOP?g.w-tw-16:lx,ny=yy<TOP?TOP+6+19*top++:yy;
     cx.fillStyle='#131722e6';cx.fillRect(nx,ny-9,tw+10,18);cx.fillStyle=col;cx.fillText(name,nx+5,ny+.5);      // backed, so candles don't run through the words
-    tags.push({price:p,color:col});
+    tags.push({price:p,color:old?(dir>0?'#17635a':'#8a3340'):col});
   }
 }
 $('bMamba').onclick=()=>{if(D)mbOpen()};
