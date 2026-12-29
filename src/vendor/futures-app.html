@@ -286,6 +286,21 @@ aside .ohead{display:none}
 .tvGo.idle{background:#2a2e39;color:var(--strong);min-height:52px;justify-content:center}.tvGo.idle:hover{background:#363a45}.tvGo.idle small{display:none}
 .pmode{margin:12px 0 0}
 @media (min-width:901px){.tvGo{position:sticky;bottom:8px;z-index:1;box-shadow:0 0 0 8px var(--panel)}}
+.hitsBtn{margin-left:8px;padding:3px 10px;border:1px solid var(--line2);border-radius:11px;font-size:11.5px;font-weight:600;color:var(--text)}
+.hitsBtn.on{background:#f0f3fa;border-color:#f0f3fa;color:#131722}
+.hitsOpt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 0 12px;margin-bottom:12px;border-bottom:1px solid var(--line);cursor:pointer}
+.hitsOpt b{color:var(--strong);font-size:14px}.hitsOpt small{display:block;color:var(--mute);font-size:12.5px;line-height:1.4;margin-top:2px}
+.hitsL{margin:10px 0;padding-left:18px;text-align:left}.hitsL li{margin:5px 0}
+#planDlg{width:min(360px,calc(100vw - 24px))}
+#planDlg .planL{margin:14px 0 6px;color:var(--mute);font-size:13px}
+#planOpts{display:flex;flex-direction:column;gap:6px}
+#planOpts button{display:grid;grid-template-columns:1fr auto;gap:1px 8px;padding:9px 12px;border:1px solid var(--line2);border-radius:6px;text-align:left}
+#planOpts b{font-size:15px;color:var(--strong)}#planOpts span{color:#22ab94;font-weight:600}#planOpts small{grid-column:1/-1;color:var(--mute);font-size:12px}
+#planOpts button.on{background:#142852;border-color:#2962ff}
+#planStop{padding:9px 12px;border:1px solid var(--line2);border-radius:6px;display:flex;justify-content:space-between}
+#planStop b{font-size:15px;color:var(--strong)}#planStop span{color:#ff9800;font-weight:600}
+#planDlg .tvGo{align-items:center;font-size:15px;font-weight:600;min-height:46px;justify-content:center;position:static;box-shadow:none}
+#planNo{width:100%;margin-top:6px;padding:10px;color:var(--mute)}
 .tvGo:disabled,.tvGo:disabled:hover{background:#2a2e39;color:#787b86;opacity:1;cursor:not-allowed}
 @media (pointer:coarse){.tin{height:42px}.tin .swap{width:32px;height:32px}.tvq .q{padding:11px 12px}
   .tin .aux{align-self:stretch;display:flex;align-items:center}
@@ -418,7 +433,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
   #mStrip{column-gap:10px;padding:5px 8px;flex-wrap:nowrap;justify-content:space-between}
   #msTgtW,#msChip:not(.bad):not(.good){display:none}
   /* room for three numbers: today's limits matter more here than the balance, which is under Account */
-  #mStrip.lim #msBalW,#mStrip.goal #msDayW{display:none!important}
+  #mStrip.lim #msBalW,#mStrip.goal #msDayW,#mStrip.hits #msCushW{display:none!important}
   #mStrip.lim #msChip.good,#mStrip:has(#msChip.bad) #msProfW,#mStrip:has(#msChip.bad) #msDayW{display:none!important}
   #mStrip{min-width:0;overflow:hidden}
   #zoomBtns button{padding:8px 12px;min-width:40px}
@@ -542,7 +557,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
   <button class="tradeBtn desk" id="btnTrade" title="Open or close the order ticket: buy or sell, take profit, stop loss">Trade</button>
 </div>
 <div class="ka" id="mStrip">
-  <span id="msBalW">Balance <b id="msBal"></b></span><span>Open P&amp;L <b id="msOpen"></b></span><span>Drawdown<i class="desk" style="font-style:normal"> left</i> <b id="msCush"></b></span><span id="msDayW">Day left <b id="msDay"></b></span><span id="msProfW">Day goal <b id="msProf"></b></span><span id="msTgtW">Target <b id="msTgt"></b></span><span id="msChip" class="ka-chip ka-end">ACTIVE</span>
+  <span id="msBalW">Balance <b id="msBal"></b></span><span>Open P&amp;L <b id="msOpen"></b></span><span id="msPlanW">Plan kept <b id="msPlan"></b></span><span id="msCushW">Drawdown<i class="desk" style="font-style:normal"> left</i> <b id="msCush"></b></span><span id="msDayW">Day left <b id="msDay"></b></span><span id="msProfW">Day goal <b id="msProf"></b></span><span id="msTgtW">Target <b id="msTgt"></b></span><span id="msChip" class="ka-chip ka-end">ACTIVE</span><button class="desk hitsBtn" id="btnHits" title="Plan the trade first, then the page holds you to it">Base hits</button>
 </div>
 <div id="tfRow">
   <button id="bDraw" class="ind mobile" title="Drawing tools" aria-label="Drawing tools"><svg class="i"><use href="#i-pencil"/></svg></button>
@@ -671,6 +686,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
     </div>
 
     <div class="card" data-sec="account" id="acct">
+      <label class="hitsOpt"><span><b>Base hits mode</b><small>Plan first, two micros, two losses and done. The page holds you to it.</small></span><span class="tsw"><input type="checkbox" id="hitsOn"><i></i></span></label>
       <h4><span id="acctTitle">Apex 25K Intraday</span> <span class="chip active" id="stChip">ACTIVE</span></h4>
       <div class="metrics">
         <div><span>Balance</span><b id="aBal"></b></div>
@@ -739,6 +755,8 @@ dialog .btns button.on:hover{background:var(--accentH)}
   </ol>
   <div class="kd-btns"><button id="introRules">See the rules</button><button class="pri" id="introGo">Start practicing</button></div>
 </dialog>
+
+<dialog id="planDlg"><h3 id="planT"></h3><div class="planL">Where do you get out if you're right?</div><div id="planOpts"></div><div class="planL">And if you're wrong?</div><div id="planStop"></div><p class="note" style="margin:8px 0 0">Halfway to your target, the stop moves to breakeven by itself.</p><button id="planGo"></button><button id="planNo">Skip this one</button></dialog>
 
 <dialog id="mdl"><div class="ic" id="mdlIc"></div><h3 id="mdlT"></h3><div class="note" id="mdlB"></div><div class="btns" id="mdlBtns"></div></dialog>
 
@@ -814,8 +832,12 @@ const ACCOUNTS={
   i50:{label:'50K Intraday',start:50000,target:3000,dd:2000,maxMini:6,trail:'intraday'},
   e50:{label:'50K EOD',     start:50000,target:3000,dd:2000,maxMini:6,trail:'eod'}
 };
+/* Base hits mode, rules for trading a plan instead of a mood: micros only, two at most, one trade at a time, a target
+ * and a stop decided before the order goes in, two losses and the day is done. The day also closes itself at
+ * +$300 or -$150. Stops start at 20 MNQ points, or the same dollars on MES. */
+const HITS={qty:2,losses:2,profit:300,daily:150,stop:{MNQ:20,MES:8}};
 const presetOf=k=>{const a=ACCOUNTS[k];return{start:a.start,target:a.target,dd:a.dd,maxMini:a.maxMini,trail:a.trail}};
-const DEF_SET={acct:'i25',...presetOf('i25'),daily:0,profit:0,lock:100,commMini:1.99,commMicro:0.51,slip:0,flat:true,blind:false};
+const DEF_SET={acct:'i25',...presetOf('i25'),daily:0,profit:0,hits:false,lock:100,commMini:1.99,commMicro:0.51,slip:0,flat:true,blind:false};
 const acctLabel=()=>SET.acct==='custom'?`Custom ${SET.trail==='eod'?'EOD':'Intraday'}`:ACCOUNTS[SET.acct].label;
 const store={
   get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}},
@@ -825,7 +847,7 @@ let SET={...DEF_SET,...store.get('ppfut.set',{})};
 delete SET.maxc;delete SET.comm;                         // settings from before minis were added
 if(!ACCOUNTS[SET.acct]&&SET.acct!=='custom')SET.acct='i25';
 if(SET.trail!=='eod')SET.trail='intraday';
-const maxQty=sym=>INSTR[sym].mini?SET.maxMini:SET.maxMini*10;
+const maxQty=sym=>SET.hits?HITS.qty:INSTR[sym].mini?SET.maxMini:SET.maxMini*10;
 const commFor=sym=>INSTR[sym].mini?SET.commMini:SET.commMicro;
 function newAcc(prevN){return{n:(prevN||0)+1,type:SET.acct,label:null,balance:SET.start,peak:SET.start,status:'active',passed:false,trades:[],ts:Date.now()}}
 let ACC=store.get('ppfut.acc',null)||newAcc(0);
@@ -1055,7 +1077,7 @@ function saveTicket(){if(!D)return;tkSaved[D.sym]={tpT:TK.tpT,slT:TK.slT,tpOn:TK
 function saveResume(){
   if(!D)return;
   saveAcc();                           // fees and partial closes of a trade still open
-  store.set('ppfut.resume',{sym:D.sym,date:D.date,blind:!!BLIND,bi:R.bi,si:R.si,path:R.path,price:R.price,P,ORD,DAY,LOCK,n:ACC.n});
+  store.set('ppfut.resume',{sym:D.sym,date:D.date,blind:!!BLIND,bi:R.bi,si:R.si,path:R.path,g:R.g||null,price:R.price,P,ORD,DAY,LOCK,RT,n:ACC.n});
 }
 /** Restores it on the next load, in place of defaulting to the newest day.
  * Only on a plain visit -- a #sym= link from the Game Plan page is a request
@@ -1070,9 +1092,9 @@ async function tryResume(){
   if(!D||D.sym!==r.sym||D.date!==r.date)return false;      // the day didn't actually load; fall back to the normal default
   R.bi=Math.min(Math.max(0,r.bi||0),D.bars.length-1);R.si=r.si||0;
   // the candle being drawn when the page went away: finish it, or start it over if its path wasn't saved
-  R.path=R.si>0&&Array.isArray(r.path)&&r.path.length>R.si?r.path:null;if(!R.path)R.si=0;
+  R.path=R.si>0&&Array.isArray(r.path)&&r.path.length>=R.si+(r.g?0:1)?r.path:null;if(!R.path)R.si=0;else R.g=r.g||null;
   if(isFinite(r.price))R.price=r.price;
-  P=r.P||P;ORD=r.ORD||ORD;
+  P=r.P||P;ORD=r.ORD||ORD;RT=P.q&&r.RT||null;      // the open trade's own record, so it still reaches the history when it closes
   if(ORD.length)OID=Math.max(OID,...ORD.map(o=>o.id))+1;      // ids restored from before must not collide with ones made from here
   // today's P&L and any lock come back too: reloading the page is not a way around a daily limit
   if(r.DAY&&r.n===ACC.n){DAY=r.DAY;LOCK=r.LOCK||LOCK;if(LOCK.day)banner(dayLockText(),LOCK.day==='profit'?'good':'bad')}
@@ -1114,7 +1136,16 @@ function blockReason(){
 function startRT(side,t){RT={side,t0:t,qIn:0,cIn:0,qOut:0,cOut:0,pnl:0,fees:0,max:0}}
 function finishRT(t){
   const r=RT;RT=null;if(!r||!r.qIn)return;
-  ACC.trades.push({sym:D.sym,date:D.date,side:r.side,qty:r.max,entry:r.cIn/r.qIn,exit:r.qOut?r.cOut/r.qOut:0,gross:r.pnl,fees:r.fees,net:r.pnl-r.fees,t0:r.t0,t1:t,pv:I().pv});
+  ACC.trades.push({sym:D.sym,date:D.date,side:r.side,qty:r.max,entry:r.cIn/r.qIn,exit:r.qOut?r.cOut/r.qOut:0,gross:r.pnl,fees:r.fees,net:r.pnl-r.fees,t0:r.t0,t1:t,pv:I().pv,...(SET.hits?{hits:1,by:r.by||'time'}:{})});
+  if(SET.hits){
+    const kept=r.by!=='hand',pts=(r.cOut/r.qOut-r.cIn/r.qIn)*r.side,pt=(pts<0?'\u2212':'+')+Math.abs(pts).toFixed(2)+' pts';
+    DAY.n=(DAY.n||0)+1;if(kept)DAY.kept=(DAY.kept||0)+1;
+    if(r.pnl<0)DAY.losses=(DAY.losses||0)+1;
+    if(!LOCK.day&&DAY.losses>=HITS.losses){LOCK.day='two';DAY.tell=true}
+    const msg=!kept?`Closed by hand, ${pt}. That one wasn't the plan.`:r.by==='TP'?`Target hit, ${pt}. That's a base hit.`
+      :r.by==='SL'&&r.pnl<0?`Stopped, ${pt}. You kept the plan, so it's a good loss.`:r.by==='SL'&&r.be?`Out at breakeven, ${pt}. No damage: wait for the next break.`:`Out at ${pt}. Plan kept.`;
+    setTimeout(()=>{if(DAY.tell)rules(nowT());else toast(msg,kept?'':'warn',5000)});     // after the fill notice
+  }
   saveAcc();dirty.trades=true;
 }
 const avgOf=lots=>{let q=0,c=0;for(const l of lots){q+=l.q;c+=l.q*l.p}return q?c/q:0};
@@ -1165,7 +1196,7 @@ function executeFill(o,price){
   let q=o.qty;
   if(o.ro){
     if(P.q===0||Math.sign(P.q)===o.side){ORD=ORD.filter(x=>x!==o);return}
-    q=Math.abs(P.q);
+    q=Math.abs(P.q);if(RT)RT.by=o.tag;
   }
   ORD=ORD.filter(x=>x!==o);
   const before=P.q;
@@ -1233,12 +1264,22 @@ function pathFor(i){
   for(let k=1;k<4;k++)if(p[k]!==out[out.length-1])out.push(p[k]);
   return out;
 }
-function stepOnce(){
+/** One move of the replay: the open, then to each extreme, then the close. While playing it is
+ *  walked in `pieces`, so the price travels there and there is time to act; it passes through no
+ *  price the candle didn't. Called with no argument it finishes the move at once. */
+function stepOnce(pieces){
   if(!D||R.bi>=D.bars.length)return false;
-  if(R.si===0)R.path=pathFor(R.bi);
-  const target=R.path[R.si],a=R.price,gap=R.si===0,barT=D.bars[R.bi][0];
-  R.si++;
+  if(!R.g){
+    if(R.si===0)R.path=pathFor(R.bi);
+    const gap=R.si===0;
+    R.g={from:R.price,to:R.path[R.si],k:0,n:gap?1:Math.max(1,pieces||1),gap};R.si++;
+  }
+  const G=R.g,a=R.price,gap=G.gap,barT=D.bars[R.bi][0];
+  G.k=pieces?G.k+1:G.n;
+  const last=G.k>=G.n,target=last?G.to:snap(G.from+(G.to-G.from)*G.k/G.n);
+  if(last)R.g=null;
   segment(a,target,gap);
+  breakeven();
   // price alerts: fire once when the price reaches the level, then go away (TradingView "Only once")
   for(const al of PAL.slice()){
     if((a<al.price&&target>=al.price)||(a>al.price&&target<=al.price)||target===al.price){
@@ -1247,7 +1288,7 @@ function stepOnce(){
       if($('pauseFill').checked){playing=false;updatePlayBtn()}
     }
   }
-  if(R.si>=R.path.length){R.bi++;R.si=0;mbTick()}
+  if(last&&R.si>=R.path.length){R.bi++;R.si=0;mbTick()}
   rules(barT);
   if(R.bi>=D.bars.length&&!P.q)closeDay();
   if(R.bi>=D.bars.length&&!playing)setTimeout(showSessEnd,0);
@@ -1259,6 +1300,7 @@ function flattenNow(why,at){
   ORD=[];
   if(P.q!==0){
     const side=-Math.sign(P.q);
+    if(RT&&!RT.by)RT.by=why==='Position closed'||why==='Exit at market'?'hand':'time';
     applyFill(side,Math.abs(P.q),at==null?px+side*SET.slip*I().tick:px,D?nowT():0);
     if(why)toast(why+': closed at '+fx(px));
   }
@@ -1276,7 +1318,7 @@ function liqPrice(targetEq){
 /* ---------- daily profit trigger and daily loss limit ----------
  * As in Tradovate's Risk Settings: today's P&L, open trades included, reaches the number,
  * everything is closed, working orders are cancelled, and no order is taken until the next session. */
-const dayLockText=()=>LOCK.day==='profit'?'Daily profit trigger reached: done until the next session':'Daily loss limit reached: done until the next session';
+const dayLockText=()=>LOCK.day==='profit'?'Daily profit trigger reached: done until the next session':LOCK.day==='two'?'Two losses: done until the next session':'Daily loss limit reached: done until the next session';
 /** Where between a and b the open position takes the day to its trigger or its limit, or null. */
 function dayTrip(a,b,gap){
   if(!P.q||LOCK.day||a===b)return null;
@@ -1290,7 +1332,7 @@ function dayTrip(a,b,gap){
   if(up?px<=a:px>=a)px=a;else if(gap)px=b;
   return{kind,px,d:Math.abs(px-a)};
 }
-function lockDay(kind,px){LOCK.day=kind;DAY.tell=true;flattenNow('',px)}
+function lockDay(kind,px){LOCK.day=kind;DAY.tell=true;if(RT)RT.by='day';flattenNow('',px)}
 
 /** Account rules, checked after every price step. */
 function rules(barT){
@@ -1315,9 +1357,9 @@ function rules(barT){
   }
   const told=!!DAY.tell;let passedNow=false;
   if(told){
-    DAY.tell=false;playing=false;updatePlayBtn();saveAcc();
+    DAY.tell=false;playing=false;updatePlayBtn();saveAcc();ORD=[];dirty.orders=true;
     banner(dayLockText(),LOCK.day==='profit'?'good':'bad');
-    say(LOCK.day==='profit'?'Daily profit trigger reached. You are done for today.':'Daily loss limit reached. You are done for today.',true);
+    say(LOCK.day==='profit'?'Daily profit trigger reached. You are done for today.':LOCK.day==='two'?'Two losses. You are done for today.':'Daily loss limit reached. You are done for today.',true);
   }
   if(!ACC.passed&&P.q===0&&ACC.balance>=SET.start+SET.target){
     ACC.passed=passedNow=true;recordAttempt('passed','Profit target reached');saveAcc();
@@ -1406,10 +1448,12 @@ function showPassed(){
     [LOCK.day?{label:'Go to next day',primary:true,fn:nextDay}:{label:'Keep trading',primary:true},{label:'Start new attempt',fn:()=>resetAccount(true)}]);
 }
 function showDayLocked(){
-  const win=LOCK.day==='profit',day=ACC.balance-DAY.startBal;
-  modal(win?'good':'warn',win?'✓':'!',win?'Profit locked in. Done for today.':'Daily loss limit reached',
+  const win=LOCK.day==='profit',two=LOCK.day==='two',day=ACC.balance-DAY.startBal;
+  modal(win?'good':'warn',win?'✓':'!',win?'Profit locked in. Done for today.':two?'Two losses. Done for today.':'Daily loss limit reached',
     (win?`Today reached your <b>${usd(SET.profit)}</b> trigger, so everything was closed for you. You finish the day at <b>${usd(day,true)}</b> after fees.`
+        :two?`That's your rule, and you kept it. You finish the day at <b>${usd(day,true)}</b> after fees, with the account still in play.`
         :`Today reached your <b>${usd(SET.daily)}</b> limit, so everything was closed for you. You finish the day at <b>${usd(day,true)}</b> after fees.`)+
+    (SET.hits&&DAY.n?` You kept the plan on <b>${DAY.kept||0} of ${DAY.n}</b> trade${DAY.n>1?'s':''}.`:'')+
     ' No more orders until the next session. You can still play the rest of the day and watch.',
     [{label:'Go to next day',primary:true,fn:nextDay},{label:'Just watch'}]);
 }
@@ -1438,9 +1482,96 @@ function ticketBr(){
   const br={tp:TK.tpOn?Math.max(1,Math.round(TK.tpT)||0):0,sl:TK.slOn?Math.max(1,Math.round(TK.slT)||0):0};
   return br.tp||br.sl?br:null;
 }
-function submit(side,type,price,qty,br,lmt,tif){
+/* ---------- Base hits: the plan comes first, and it holds ---------- */
+/** 'go' to send the order, 'done' if it closed the trade instead, 'no' if it was refused or is waiting on the plan. */
+function hitsGate(side,type,price,qty,br,lmt,tif,planned){
+  const no=m=>{toast(m,'warn',3500);return'no'};
+  if(P.q){
+    if(Math.sign(P.q)===side)return no('Base hits: one trade at a time, no adding');
+    if(type==='market'){flattenNow('Position closed');return'done'}
+    return no('Your exits are already set. Use Close to get out now');
+  }
+  if(ORD.some(o=>!o.ro))return no('One order at a time: cancel the one that is waiting first');
+  if(I().mini)return no('Base hits is micros only: switch to '+(D.sym==='ES'?'MES':'MNQ'));
+  if(type==='stop'||type==='stoplimit'){const e=priceRule('stop',side,price);if(e)return no(e)}
+  if(planned||br&&br.tp&&br.sl)return'go';           // both exits already drawn on the ticket: that is the plan
+  openPlan(side,type,price,qty,br,lmt,tif);return'no';
+}
+/** Mamba's levels that count right now, all of them. */
+function planLevels(){
+  const set=mbSet();
+  return set==='am'?[...MB.day.over,...MB.day.under]:set==='pm'?MB.night.levels||[]:[];
+}
+function openPlan(side,type,price,qty,br,lmt,tif){
+  const tk=I().tick,was=playing;playing=false;updatePlayBtn();
+  const ent=snap(type==='market'?R.price+side*SET.slip*tk:type==='stoplimit'&&lmt>0?lmt:price),stop=br&&br.sl?br.sl*tk:HITS.stop[D.sym]||20;
+  const dist=p=>Math.round((p-ent)*side/tk)*tk,opts=[];
+  if(br&&br.tp)opts.push([br.tp*tk,'From your ticket']);
+  for(const p of [...new Set(planLevels())].filter(p=>dist(p)>=stop/2&&dist(p)<=stop*6).sort((a,b)=>dist(a)-dist(b)).slice(0,2))opts.push([dist(p),'Mamba\u2019s level']);
+  opts.push([stop*2,'Twice your stop']);
+  let pick=br&&br.tp?0:Math.max(0,opts.findIndex(o=>o[0]>=stop));
+  $('planT').textContent=(side>0?'Buy ':'Sell ')+qty+' '+D.sym+(type==='market'?' now':' at '+fx(ent));
+  $('planOpts').innerHTML=opts.map((o,i)=>`<button data-i="${i}"><b>${fx(ent+side*o[0])}</b><span>+${+o[0].toFixed(2)} pts</span><small>${o[1]}</small></button>`).join('');
+  const paint=()=>$$('#planOpts button').forEach((b,i)=>b.classList.toggle('on',i===pick));paint();
+  $('planOpts').onclick=e=>{const b=e.target.closest('button');if(b){pick=+b.dataset.i;paint()}};
+  $('planStop').innerHTML=`<b>${fx(ent-side*stop)}</b> <span>\u2212${+stop.toFixed(2)} pts</span>`;
+  $('planGo').className='tvGo '+(side>0?'buy':'sell');$('planGo').textContent='Take it';
+  const dlg=$('planDlg');
+  dlg.onclose=()=>{if(was&&!LOCK.day){playing=true;updatePlayBtn()}};
+  $('planNo').onclick=()=>dlg.close();
+  $('planGo').onclick=()=>{
+    const sent=submit(side,type,price,qty,{tp:Math.round(opts[pick][0]/tk),sl:Math.round(stop/tk)},lmt,tif,true);
+    if(sent){pvHidden=true;pvHover=null;if(isPhone())closeSheet();dirty.ui=dirty.chart=true}
+    dlg.close();
+  };
+  dlg.showModal();
+}
+/** Why an exit may not be moved there, or ''. The target stays; the stop only ever gets closer. */
+function hitsHold(o,price){
+  if(!SET.hits||!P.q||!o||!o.ro)return'';
+  if(o.tag==='TP')return price===o.price?'':'Your target is set. Let it work, or use Close to get out now';
+  return(price-o.price)*Math.sign(P.q)<0?'The stop can move closer, never further away':'';
+}
+/** Halfway to the target the stop goes to breakeven by itself, fees covered, so a trade that was well up can't
+ *  turn into a real loss. Halfway is a trade-off, not an edge: on 51 recorded MNQ days (20-point stop, 40-point
+ *  target) it cut full losses from 67% to 52% of trades and winners from 33% to 26%, for about the same average. */
+function breakeven(){
+  if(!SET.hits||!P.q||!RT||RT.be)return;
+  const tp=posTP(),sl=posSL(),s=Math.sign(P.q),tk=I().tick;if(!tp||!sl)return;
+  if((R.price-P.avg)*s<(tp.price-P.avg)*s/2)return;
+  const fee=Math.ceil(commFor(D.sym)*2/I().pv/tk-1e-9)*tk,be=s>0?Math.ceil(P.avg/tk-1e-9)*tk+fee:Math.floor(P.avg/tk+1e-9)*tk-fee;
+  RT.be=true;
+  if((be-sl.price)*s<=0||(R.price-be)*s<=0)return;        // already closer than that
+  sl.price=be;dirty.orders=dirty.chart=dirty.ladder=dirty.ui=true;
+  toast('Halfway there: your stop is at breakeven now','',4500);say('Stop moved to breakeven.');
+}
+const hitsKeep=()=>SET.hits&&P.q?(toast('Your exits stay on. Use Close to get out now','warn',3500),true):false;
+/** Dollars pull the eye off the plan, so an open trade reads in points while the mode is on. */
+const plTxt=pl=>{if(!SET.hits||!P.q)return usd(pl,true);const v=pl/(Math.abs(P.q)*I().pv);return(v<0?'\u2212':v>0?'+':'')+Math.abs(v).toFixed(2)+' pts'};
+function setHits(on){
+  if(on===!!SET.hits)return true;
+  if(P.q||ORD.length){toast('Finish the open trade first, then switch','warn',3500);dirty.ui=true;return false}
+  if(on){SET.pre={daily:SET.daily,profit:SET.profit};SET.daily=HITS.daily;SET.profit=HITS.profit}
+  else{Object.assign(SET,SET.pre||{daily:0,profit:0});delete SET.pre}
+  SET.hits=on;store.set('ppfut.set',SET);store.set('ppfut.hitsSeen',1);setQty(TK.qty);
+  toast(on?'Base hits is on. Plan it, take it, let it finish.':'Base hits is off','',3500);dirtyAll();return true;
+}
+function offerHits(){
+  modal('good','\u2713','New: Base hits mode',
+    'You make the plan while you\u2019re calm. The page holds you to it when it gets loud.'+
+    '<ul class="hitsL"><li>Micros only, two at most, one trade at a time</li><li>Pick your target and stop before you\u2019re in. The target stays put and the stop only moves closer</li><li>Halfway to your target, the stop moves to breakeven by itself</li>'+
+    '<li>The day closes itself at +$300, \u2212$150 or two losses</li><li>Your score is how often you kept the plan, and trades show points, not dollars</li></ul>'+
+    'Switch it on or off any time under Account.',
+    [{label:'Turn it on',primary:true,fn:()=>setHits(true)},{label:'Not now'}]);
+  store.set('ppfut.hitsSeen',1);
+}
+function submit(side,type,price,qty,br,lmt,tif,planned){
   const why=blockReason();if(why){toast(why);return false}
   qty=Math.max(1,Math.floor(qty));
+  if(SET.hits){
+    qty=Math.min(qty,HITS.qty);
+    const h=hitsGate(side,type,price,qty,br,lmt,tif,planned);if(h!=='go')return h==='done';
+  }
   const p=R.price,tk=I().tick,after=Math.abs(P.q+side*qty);
   const cap=maxQty(D.sym);
   if(after>cap&&after>Math.abs(P.q)){toast(`Over the limit: ${cap} ${D.sym} max (${SET.maxMini} minis, 10 micros = 1 mini)`);return false}
@@ -1496,10 +1627,11 @@ function pvDragTo(leg,p){
   else if(leg==='sl'){const t=Math.round((tvRef()-p)*s/tk);if(t>=1){TK.slT=t;TK.slOn=true}}
   dirty.ui=dirty.chart=true;
 }
-function cancelOrder(id){ORD=ORD.filter(x=>x.id!==id);dirty.orders=dirty.chart=dirty.ladder=true}
-function cancelAll(){ORD=[];dirty.orders=dirty.chart=dirty.ladder=true}
+function cancelOrder(id){if(ORD.some(o=>o.id===id&&o.ro)&&hitsKeep())return;ORD=ORD.filter(x=>x.id!==id);dirty.orders=dirty.chart=dirty.ladder=true}
+function cancelAll(){ORD=SET.hits&&P.q?ORD.filter(o=>o.ro):[];dirty.orders=dirty.chart=dirty.ladder=true}
 function reversePos(){
   if(!P.q){toast('No position to reverse');return}
+  if(SET.hits){toast('Base hits: close this one, then plan the next','warn',3500);return}
   const why=blockReason();if(why){toast(why);return}
   ORD=ORD.filter(o=>!o.ro);
   const side=-Math.sign(P.q);
@@ -1511,11 +1643,12 @@ function setProtect(tag,price){
   price=snap(price);const s=Math.sign(P.q);
   const type=tag==='TP'?'limit':'stop',e=priceRule(type,-s,price);
   if(e){toast((tag==='TP'?'Take profit':'Stop loss')+': '+e.replace(/^A (buy|sell) (limit|stop)/,'it'));return false}
-  const ex=ORD.find(o=>o.ro&&o.tag===tag);
+  const ex=ORD.find(o=>o.ro&&o.tag===tag),hold=hitsHold(ex,price);
+  if(hold){toast(hold,'warn',3500);return false}
   if(ex)ex.price=price;else ORD.push({id:OID++,type,side:-s,qty:Math.abs(P.q),price,ro:true,tag});
   dirty.orders=dirty.chart=dirty.ladder=dirty.ui=true;return true;
 }
-function removeProtect(tag){ORD=ORD.filter(o=>!(o.ro&&o.tag===tag));dirty.orders=dirty.chart=dirty.ladder=dirty.ui=true}
+function removeProtect(tag){if(hitsKeep())return;ORD=ORD.filter(o=>!(o.ro&&o.tag===tag));dirty.orders=dirty.chart=dirty.ladder=dirty.ui=true}
 
 /* ====================================================================
  * Playback
@@ -1587,6 +1720,7 @@ function buildSeries(){
   const done=D.bars.slice(0,R.bi);
   if(R.si>0&&R.path){
     const b=D.bars[R.bi],vis=R.path.slice(0,R.si);
+    if(R.g)vis[vis.length-1]=R.price;         // still on its way to that price
     done.push([b[0],vis[0],Math.max(...vis),Math.min(...vis),vis[vis.length-1],b[5]*R.si/R.path.length]);
   }
   const hist=histFor(TF);
@@ -1804,7 +1938,7 @@ function draw(){
   // position + its TP / SL
   if(P.q!==0){
     const pnl=unreal(),pcol=pnl>=0?'#22ab94':'#f7525f';
-    const segs=[{t:(P.q>0?'LONG ':'SHORT ')+Math.abs(P.q),bg:'#2962ff',fg:'#fff'},{t:usd(pnl,true),fg:pcol}];
+    const segs=[{t:(P.q>0?'LONG ':'SHORT ')+Math.abs(P.q),bg:'#2962ff',fg:'#fff'},{t:plTxt(pnl),fg:pcol}];
     if(!posTP())segs.push({t:'TP',k:'newTP',fg:'#089981',ghost:P.q>0?'up':'dn'});
     if(!posSL())segs.push({t:'SL',k:'newSL',fg:'#ff9800',ghost:P.q>0?'dn':'up'});
     segs.push({t:'✕',k:'close'});
@@ -1812,7 +1946,7 @@ function draw(){
     for(const o of ORD){
       if(!o.ro)continue;
       const pl=pnlAt(o.price),col=o.tag==='TP'?'#089981':'#ff9800',dragging=drag&&drag.o===o&&drag.moved;
-      orderLine(g,o.price,col,[{t:o.tag},{t:usd(pl,true),fg:pl>=0?'#22ab94':'#f7525f'},{t:'✕',k:'x',o}],{k:'line',o},false,true,2,dragging?dragTip(o.price,P.avg):'');
+      orderLine(g,o.price,col,[{t:o.tag},{t:plTxt(pl),fg:pl>=0?'#22ab94':'#f7525f'},{t:'✕',k:'x',o}],{k:'line',o},false,true,2,dragging?dragTip(o.price,P.avg):'');
     }
   }
   // a TP / SL being pulled off the position label
@@ -1971,7 +2105,7 @@ cv.addEventListener('pointerdown',e=>{
   if(h&&touch&&h.k==='lineY'&&h.ref.k==='lvl'&&h.ref.o!==selLvl)h=null;   // on a phone a line is tapped first, then dragged, so panning can't move it
   if(h){
     if(h.k==='x'){cancelOrder(h.o.id);return}
-    if(h.k==='xbr'){h.o.br[h.leg]=0;if(!h.o.br.tp&&!h.o.br.sl)h.o.br=null;dirty.chart=true;return}
+    if(h.k==='xbr'){if(SET.hits){toast('Every Base hits order keeps its target and stop. Cancel the order instead','warn',3500);return}h.o.br[h.leg]=0;if(!h.o.br.tp&&!h.o.br.sl)h.o.br=null;dirty.chart=true;return}
     if(h.k==='close'){flattenNow('Position closed');return}
     if(h.k==='xal'){PAL=PAL.filter(a=>a!==h.o);dirty.chart=true;return}
     if(h.k==='plus'){openMenu(e.clientX,e.clientY,h.price);return}
@@ -2029,7 +2163,7 @@ cv.addEventListener('pointermove',e=>{
     }else if(drag.kind==='dwNew'){if(drag.moved)drag.o.b=ptAt(g,m);
     }else if(drag.kind==='dw'){if(drag.moved)moveShape(g,m);
     }else if(drag.kind==='axis'){yStretch(drag.base,Math.exp((m.y-drag.y0)/Math.max(140,g.h)*1.8))}  // full-height drag ≈ 6x
-    else if(drag.kind==='order'){drag.o.price=snap(priceAt(g,m.y));dirty.orders=dirty.ladder=true}
+    else if(drag.kind==='order'){const np=snap(priceAt(g,m.y)),hold=hitsHold({...drag.o,price:drag.orig},np);drag.held=hold;drag.o.price=hold?drag.orig:np;dirty.orders=dirty.ladder=true}
     else if(drag.kind==='alert'){drag.o.price=snap(priceAt(g,m.y))}
     else if(drag.kind==='pv'||drag.kind==='pvNew'){if(drag.moved)pvDragTo(drag.leg,snap(priceAt(g,m.y)))}
     else if(drag.kind==='lvl'){if(drag.moved){drag.o.price=snap(priceAt(g,m.y));if(e.pointerType==='mouse')mouse={x:m.x,y:yOf(g,drag.o.price)}}}
@@ -2058,6 +2192,7 @@ function endPointer(e){
   if(drag){
     if(drag.kind==='order'){
       const o=drag.o;
+      if(drag.moved&&drag.held)toast(drag.held,'warn',3500);
       if(drag.moved&&o.price!==drag.orig){
         const err=o.ro?(o.tag&&P.q?priceRule(o.type,o.side,o.price):''):priceRule(o.type,o.side,o.price);
         if(err){o.price=drag.orig;toast(err)}
@@ -2326,7 +2461,7 @@ $('pUp').onclick=()=>{TK.price=snap((TK.price||R.price)+I().tick);$('oprice').va
 $('pDn').onclick=()=>{TK.price=snap((TK.price||R.price)-I().tick);$('oprice').value=fx(TK.price);dirty.ui=dirty.chart=true};
 $('pLast').onclick=()=>{TK.price=snap(R.price);$('oprice').value=fx(TK.price);dirty.ui=dirty.chart=true};
 $$('.tvb').forEach(b=>{
-  b.addEventListener('click',()=>b.closest('#mTrade')?openTicket(+b.dataset.side):ticketOrder(+b.dataset.side));   // on a phone Buy / Sell set the order up; the ticket's button sends it
+  b.addEventListener('click',()=>b.closest('#mTrade')?(SET.hits?submit(+b.dataset.side,'market',0,TK.qty,null):openTicket(+b.dataset.side)):ticketOrder(+b.dataset.side));   // on a phone Buy / Sell set the order up; the ticket's button sends it
   b.addEventListener('pointerenter',()=>{previewOn=true;dirty.chart=true});
   b.addEventListener('pointerleave',()=>{previewOn=false;dirty.chart=true});
 });
@@ -2453,6 +2588,8 @@ function renderUI(){
     $('rProfs').textContent='Closes everything and locks the day, so a good day stays a good day';setRule('rProf','');
   }else{$('rProfv').textContent='Off';$('rProfb').style.width='0';$('rProfs').textContent='Set one under Rules: it takes your profit for you and locks the day';setRule('rProf','off')}
   $('mStrip').classList.toggle('lim',SET.daily>0||SET.profit>0);$('mStrip').classList.toggle('goal',SET.profit>0);
+  $('mStrip').classList.toggle('hits',!!SET.hits);$('msPlanW').style.display=SET.hits?'':'none';$('msPlan').textContent=(DAY.kept||0)+' / '+(DAY.n||0);
+  $('btnHits').classList.toggle('on',!!SET.hits);$('hitsOn').checked=!!SET.hits;
   $('msProfW').style.display=SET.profit>0?'':'none';
   $('msProf').textContent=LOCK.day==='profit'?'reached':(dp<0?'−$':'+$')+Math.abs(Math.round(dp)).toLocaleString('en-US')+' / $'+SET.profit.toLocaleString('en-US');$('msProf').style.color=LOCK.day==='profit'?'var(--up)':'';
   const prog=Math.max(0,Math.min(1,(ACC.balance-SET.start)/tgt));
@@ -2470,7 +2607,7 @@ function renderUI(){
   $('msTgt').textContent=usd(ACC.balance-SET.start,true)+' / '+usd(tgt);
   // phone strip
   $('msBal').textContent=usd(ACC.balance);
-  $('msOpen').textContent=usd(op,true);$('msOpen').className=op>0?'up':op<0?'dn':'';
+  $('msOpen').textContent=SET.hits&&!P.q?'flat':plTxt(op);$('msOpen').className=op>0?'up':op<0?'dn':'';
   $('msCush').textContent=usd(cush);$('msCush').style.color=ccol;
   // position box with TradingView's "protect position"
   const tp=posTP(),sl=posSL();
@@ -2508,7 +2645,7 @@ function renderUI(){
   const mp=$('mPos');
   if(P.q){
     mp.classList.add('show');
-    mp.innerHTML=`<b class="${P.q>0?'up':'dn'}">${P.q>0?'LONG':'SHORT'} ${Math.abs(P.q)}</b><span class="at">@ ${fx(P.avg)}</span><b class="${op>=0?'up':'dn'}">${usd(op,true)}</b>`+
+    mp.innerHTML=`<b class="${P.q>0?'up':'dn'}">${P.q>0?'LONG':'SHORT'} ${Math.abs(P.q)}</b><span class="at">@ ${fx(P.avg)}</span><b class="${op>=0?'up':'dn'}">${plTxt(op)}</b>`+
       `<button data-pr="TP" class="${tp?'up':''}">TP ${tp?fx(tp.price):'+'}</button><button data-pr="SL" class="${sl?'dn':''}">SL ${sl?fx(sl.price):'+'}</button><button class="qp-x" data-exit="1">Close</button>`;
   }else mp.classList.remove('show');
 }
@@ -2786,6 +2923,9 @@ $('bCsv').onclick=()=>{
   const rows=[['date','symbol','side','qty','entry_time_et','entry','exit','gross','fees','net']].concat(ACC.trades.map(t=>[t.date,t.sym,t.side>0?'long':'short',t.qty,shortDate(t.t0)+' '+hhmm(t.t0),t.entry.toFixed(2),t.exit.toFixed(2),t.gross.toFixed(2),t.fees.toFixed(2),t.net.toFixed(2)]));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='futures-practice-trades.csv';a.click();
 };
+$('btnHits').onclick=()=>setHits(!SET.hits);
+$('hitsOn').onchange=()=>{if(!setHits($('hitsOn').checked))$('hitsOn').checked=!!SET.hits};
+$('planDlg').addEventListener('click',e=>{if(e.target===$('planDlg'))$('planDlg').close()});
 $('bReset').onclick=()=>resetAccount(false);
 const sIds={sStart:'start',sTarget:'target',sDd:'dd',sLock:'lock',sDaily:'daily',sProfit:'profit',sMax:'maxMini',sCommMini:'commMini',sCommMicro:'commMicro',sSlip:'slip'};
 const ACCT_NOTES={
@@ -3078,11 +3218,12 @@ $('mbDlg').addEventListener('click',e=>{if(e.target===$('mbDlg'))$('mbDlg').clos
 function frame(ts){
   const dt=Math.min(120,(ts-lastTs)||16)/1000;lastTs=ts;
   if(playing&&D){
-    accum+=dt*stepsPerSec();
-    let n=Math.min(40,Math.floor(accum));accum-=Math.floor(accum);
+    const pieces=Math.max(1,Math.min(20,Math.round(10/stepsPerSec())));     // about ten price updates a second
+    accum=Math.min(40,accum+dt*stepsPerSec()*pieces);
     FLAG.filled=false;
-    while(n-->0){
-      if(!stepOnce()){playing=false;updatePlayBtn();showSessEnd();break}
+    while(accum>=1){
+      accum-=R.g||R.si>0?1:pieces;             // the open is a single print, but takes as long as any other move
+      if(!stepOnce(pieces)){playing=false;updatePlayBtn();showSessEnd();break}
       if(!playing)break;
       if(FLAG.filled&&$('pauseFill').checked){playing=false;updatePlayBtn();break}
     }
@@ -3114,6 +3255,7 @@ function frame(ts){
   }
   renderTrades();
   if(!store.get('ppfut.intro',0))showIntro();
+  else if(!SET.hits&&!store.get('ppfut.hitsSeen',0)&&!$('mdl').open&&ACC.status!=='breached')offerHits();
   requestAnimationFrame(frame);
   // test hook: lets the page be driven from the browser console
   window.__fut={get lvls(){return curLvls()},get selLvl(){return selLvl},get state(){return{D,R,P,ORD,ACC,SET,TF,TK,PAL,HIST,LOCK,ALERT,DAY}},addAlert:p=>{PAL.push({id:'t'+Math.random(),price:p});dirty.chart=true},resetAccount,stepOnce,submit,flattenNow,nextCandle,loadSession,setProtect,removeProtect,openSheet,closeSheet,sayFilled,get SER(){return SER},get HIT(){return HIT},get draws(){return curDraws()},get view(){return view},get cross(){return crossSticky||mouse},get blind(){return BLIND},get tool(){return TOOL},setTool,randomDay,geom};
