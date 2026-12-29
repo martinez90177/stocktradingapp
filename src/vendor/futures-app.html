@@ -716,7 +716,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
     </div>
 
     <div class="card" data-sec="account" id="acct">
-      <label class="hitsOpt"><span><b>Base hits mode</b><small>Plan first, two micros, two losses and done. The page holds you to it.</small></span><span class="tsw"><input type="checkbox" id="hitsOn"><i></i></span></label>
+      <label class="hitsOpt"><span><b>Base hits mode</b><small>Plan first, 2 MNQ or 4 MES, two losses and done. The page holds you to it.</small></span><span class="tsw"><input type="checkbox" id="hitsOn"><i></i></span></label>
       <h4><span id="acctTitle">Apex 25K Intraday</span> <span class="chip active" id="stChip">ACTIVE</span></h4>
       <div class="metrics">
         <div><span>Balance</span><b id="aBal"></b></div>
@@ -865,10 +865,16 @@ const ACCOUNTS={
   i50:{label:'50K Intraday',start:50000,target:3000,dd:2000,maxMini:6,trail:'intraday'},
   e50:{label:'50K EOD',     start:50000,target:3000,dd:2000,maxMini:6,trail:'eod'}
 };
-/* Base hits mode, rules for trading a plan instead of a mood: micros only, two at most, one trade at a time, a target
+/* Base hits mode, rules for trading a plan instead of a mood: micros only, 2 MNQ or 4 MES at most, one trade at a time, a target
  * and a stop decided before the order goes in, two losses and the day is done. The day also closes itself at
- * +$300 or -$150. Stops start at 20 MNQ points, or the same dollars on MES. */
-const HITS={qty:2,losses:2,profit:300,daily:150,stop:{MNQ:20,MES:8}};
+ * +$300 or -$150. Stops start at 20 MNQ points, or 8 on MES, less when 3 or 4
+ * contracts would make that more than $80: 8 points on 4 MES is $160, past the day's limit in one loss. */
+const HITS={losses:2,profit:300,daily:150,stop:(sym,qty)=>sym==='MES'?Math.max(4,Math.min(8,Math.floor(64/qty)/4)):20};
+/** Micros: the size picked in the plan on the Mind page, and the most it allows until more is earned there (src/checkin.ts).
+ *  Smaller is always fine. */
+const SIZE0={MNQ:2,MES:4};
+const planMax=sym=>{const p=store.get('mind.plan',null)||{};return(sym==='MES'?p.maxMes:p.max)||SIZE0[sym]};
+const startQty=sym=>{const p=store.get('mind.plan',null)||{};return INSTR[sym].mini?1:Math.min(maxQty(sym),(p.mes?sym==='MES'?p.mes:p.size:0)||SIZE0[sym])};
 const presetOf=k=>{const a=ACCOUNTS[k];return{start:a.start,target:a.target,dd:a.dd,maxMini:a.maxMini,trail:a.trail}};
 const DEF_SET={acct:'i25',...presetOf('i25'),daily:0,profit:0,hits:false,late:true,lock:100,commMini:1.99,commMicro:0.51,slip:0,flat:true,blind:false};
 const acctLabel=()=>SET.acct==='custom'?`Custom ${SET.trail==='eod'?'EOD':'Intraday'}`:ACCOUNTS[SET.acct].label;
@@ -880,7 +886,8 @@ let SET={...DEF_SET,...store.get('ppfut.set',{})};
 delete SET.maxc;delete SET.comm;                         // settings from before minis were added
 if(!ACCOUNTS[SET.acct]&&SET.acct!=='custom')SET.acct='i25';
 if(SET.trail!=='eod')SET.trail='intraday';
-const maxQty=sym=>SET.hits?HITS.qty:INSTR[sym].mini?SET.maxMini:SET.maxMini*10;
+const maxQty=sym=>INSTR[sym].mini?SET.maxMini:Math.min(SET.maxMini*10,planMax(sym));
+const maxTxt=sym=>`Your max is ${maxQty(sym)} ${sym}${maxQty(sym)<planMax(sym)||INSTR[sym].mini?'':'. More opens up on the Mind page, after enough days in a row on plan'}`;
 const commFor=sym=>INSTR[sym].mini?SET.commMini:SET.commMicro;
 function newAcc(prevN){return{n:(prevN||0)+1,type:SET.acct,label:null,balance:SET.start,peak:SET.start,status:'active',passed:false,trades:[],ts:Date.now()}}
 let ACC=store.get('ppfut.acc',null)||newAcc(0);
@@ -1097,6 +1104,7 @@ async function loadSession(sym,date,startKey,carry){
 }
 function loadTicketFor(sym){
   const s=tkSaved[sym]||{};
+  if(TK.qtyFor!==sym){TK.qtyFor=sym;TK.qty=startQty(sym)}      // a new market starts at its own size; a new day keeps yours
   TK.tpT=s.tpT||INSTR[sym].tp;TK.slT=s.slT||INSTR[sym].sl;
   TK.tpOn=s.v===2?s.tpOn:false;TK.slOn=s.v===2?s.slOn:false;      // exits are pulled off the TP / SL tags, as on TradingView; from then on the ticket remembers
   TK.price=null;syncTicketInputs();
@@ -1573,7 +1581,7 @@ function planLevels(){
 }
 function openPlan(side,type,price,qty,br,lmt,tif){
   const tk=I().tick,was=playing;playing=false;updatePlayBtn();
-  const ent=snap(type==='market'?R.price+side*SET.slip*tk:type==='stoplimit'&&lmt>0?lmt:price),stop=br&&br.sl?br.sl*tk:HITS.stop[D.sym]||20;
+  const ent=snap(type==='market'?R.price+side*SET.slip*tk:type==='stoplimit'&&lmt>0?lmt:price),stop=br&&br.sl?br.sl*tk:HITS.stop(D.sym,qty);
   const dist=p=>Math.round((p-ent)*side/tk)*tk,opts=[];
   if(br&&br.tp)opts.push([br.tp*tk,'From your ticket']);
   const t1=mbView(true).trades.filter(x=>x.dir===side&&x.targets.length).map(x=>x.targets[0]).find(p=>dist(p)>=stop/2&&dist(p)<=stop*6);
@@ -1624,13 +1632,13 @@ function setHits(on){
   if(P.q||ORD.length){toast('Finish the open trade first, then switch','warn',3500);dirty.ui=true;return false}
   if(on){SET.pre={daily:SET.daily,profit:SET.profit};SET.daily=HITS.daily;SET.profit=HITS.profit}
   else{Object.assign(SET,SET.pre||{daily:0,profit:0});delete SET.pre}
-  SET.hits=on;store.set('ppfut.set',SET);store.set('ppfut.hitsSeen',1);setQty(TK.qty);
+  SET.hits=on;store.set('ppfut.set',SET);store.set('ppfut.hitsSeen',1);setQty(on&&D?startQty(D.sym):TK.qty);
   toast(on?'Base hits is on. Plan it, take it, let it finish.':'Base hits is off','',3500);dirtyAll();return true;
 }
 function offerHits(){
   modal('good','\u2713','New: Base hits mode',
     'You make the plan while you\u2019re calm. The page holds you to it when it gets loud.'+
-    '<ul class="hitsL"><li>Micros only, two at most, one trade at a time</li><li>Pick your target and stop before you\u2019re in. The target stays put and the stop only moves closer</li><li>Halfway to your target, the stop moves to breakeven by itself</li>'+
+    '<ul class="hitsL"><li>Micros only, 2 MNQ or 4 MES at most, one trade at a time</li><li>Pick your target and stop before you\u2019re in. The target stays put and the stop only moves closer</li><li>Halfway to your target, the stop moves to breakeven by itself</li>'+
     '<li>The day closes itself at +$300, \u2212$150 or two losses</li><li>Your score is how often you kept the plan, and trades show points, not dollars</li></ul>'+
     'Switch it on or off any time under Account.',
     [{label:'Turn it on',primary:true,fn:()=>setHits(true)},{label:'Not now'}]);
@@ -1644,12 +1652,12 @@ function submit(side,type,price,qty,br,lmt,tif,planned){
     if(w){toast(w,'warn',4500);if(planOpen())planNudge();else if(PL&&!PL.dir){PLX.stop();planShow('dir')}return false}
   }
   if(SET.hits){
-    qty=Math.min(qty,HITS.qty);
+    qty=Math.min(qty,maxQty(D.sym));
     const h=hitsGate(side,type,price,qty,br,lmt,tif,planned);if(h!=='go')return h==='done';
   }
   const p=R.price,tk=I().tick,after=Math.abs(P.q+side*qty);
   const cap=maxQty(D.sym);
-  if(after>cap&&after>Math.abs(P.q)){toast(`Over the limit: ${cap} ${D.sym} max (${SET.maxMini} minis, 10 micros = 1 mini)`);return false}
+  if(after>cap&&after>Math.abs(P.q)){toast(I().mini?`Over the limit: ${cap} ${D.sym} max (${SET.maxMini} minis, 10 micros = 1 mini)`:maxTxt(D.sym));return false}
   if(type==='market'){executeFill({side,qty,br,type:'market'},p+side*SET.slip*tk);return true}
   price=snap(price);
   if(type==='stoplimit'){
@@ -2527,7 +2535,7 @@ $('tpOn').onchange=()=>{TK.tpOn=$('tpOn').checked;saveTicket();syncTicketInputs(
 $('slOn').onchange=()=>{TK.slOn=$('slOn').checked;saveTicket();syncTicketInputs();dirty.chart=true};
 function setQty(n){TK.qty=Math.max(1,Math.min(maxQty(D?D.sym:'MNQ'),Math.floor(n)||1));syncTicketInputs()}
 $$('.qMinus').forEach(b=>b.onclick=()=>setQty(TK.qty-1));
-$$('.qPlus').forEach(b=>b.onclick=()=>setQty(TK.qty+1));
+$$('.qPlus').forEach(b=>b.onclick=()=>{if(D&&TK.qty>=maxQty(D.sym))toast(maxTxt(D.sym),'',4000);setQty(TK.qty+1)});
 $$('.qtyIn').forEach(el=>{el.addEventListener('input',()=>{const n=parseInt(el.value);if(n>0){TK.qty=Math.min(maxQty(D?D.sym:'MNQ'),n);syncTicketInputs()}});el.addEventListener('blur',()=>syncTicketInputs())});
 $('qChips').innerHTML=[1,2,3,5,10,20].map(n=>`<button data-q="${n}">${n}</button>`).join('');
 $('qChips').onclick=e=>{const q=e.target.dataset.q;if(q)setQty(+q)};
