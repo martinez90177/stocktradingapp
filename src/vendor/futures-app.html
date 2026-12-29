@@ -286,7 +286,7 @@ aside .ohead{display:none}
 .tvGo.idle{background:#2a2e39;color:var(--strong);min-height:52px;justify-content:center}.tvGo.idle:hover{background:#363a45}.tvGo.idle small{display:none}
 .pmode{margin:12px 0 0}
 @media (min-width:901px){.tvGo{position:sticky;bottom:8px;z-index:1;box-shadow:0 0 0 8px var(--panel)}}
-.tvGo:disabled{background:#2a2e39;color:var(--mute)}
+.tvGo:disabled,.tvGo:disabled:hover{background:#2a2e39;color:#787b86;opacity:1;cursor:not-allowed}
 @media (pointer:coarse){.tin{height:42px}.tin .swap{width:32px;height:32px}.tvq .q{padding:11px 12px}
   .tin .aux{align-self:stretch;display:flex;align-items:center}
   #sheetClose{min-width:40px;min-height:40px}}
@@ -417,6 +417,10 @@ dialog .btns button.on:hover{background:var(--accentH)}
   .kh .kh-ib.rndM{display:inline-flex}
   #mStrip{column-gap:10px;padding:5px 8px;flex-wrap:nowrap;justify-content:space-between}
   #msTgtW,#msChip:not(.bad):not(.good){display:none}
+  /* room for three numbers: today's limits matter more here than the balance, which is under Account */
+  #mStrip.lim #msBalW,#mStrip.goal #msDayW{display:none!important}
+  #mStrip.lim #msChip.good,#mStrip:has(#msChip.bad) #msProfW,#mStrip:has(#msChip.bad) #msDayW{display:none!important}
+  #mStrip{min-width:0;overflow:hidden}
   #zoomBtns button{padding:8px 12px;min-width:40px}
   /* the side panel becomes a bottom sheet */
   aside{position:fixed;left:0;right:0;bottom:0;max-height:78dvh;z-index:40;border-top:1px solid var(--line);border-radius:10px 10px 0 0;background:var(--raise);
@@ -538,7 +542,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
   <button class="tradeBtn desk" id="btnTrade" title="Open or close the order ticket: buy or sell, take profit, stop loss">Trade</button>
 </div>
 <div class="ka" id="mStrip">
-  <span>Balance <b id="msBal"></b></span><span>Open P&amp;L <b id="msOpen"></b></span><span>Drawdown<i class="desk" style="font-style:normal"> left</i> <b id="msCush"></b></span><span id="msDayW">Day left <b id="msDay"></b></span><span id="msTgtW">Target <b id="msTgt"></b></span><span id="msChip" class="ka-chip ka-end">ACTIVE</span>
+  <span id="msBalW">Balance <b id="msBal"></b></span><span>Open P&amp;L <b id="msOpen"></b></span><span>Drawdown<i class="desk" style="font-style:normal"> left</i> <b id="msCush"></b></span><span id="msDayW">Day left <b id="msDay"></b></span><span id="msProfW">Day goal <b id="msProf"></b></span><span id="msTgtW">Target <b id="msTgt"></b></span><span id="msChip" class="ka-chip ka-end">ACTIVE</span>
 </div>
 <div id="tfRow">
   <button id="bDraw" class="ind mobile" title="Drawing tools" aria-label="Drawing tools"><svg class="i"><use href="#i-pencil"/></svg></button>
@@ -677,6 +681,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
       <div class="rules">
         <div class="rule" id="rDD"><div class="rh"><span>Trailing drawdown</span><span id="rDDv"></span></div><div class="bar"><i id="rDDb"></i></div><div class="rs" id="rDDs"></div></div>
         <div class="rule" id="rDay"><div class="rh"><span>Daily loss limit</span><span id="rDayv"></span></div><div class="bar"><i id="rDayb"></i></div><div class="rs" id="rDays"></div></div>
+        <div class="rule" id="rProf"><div class="rh"><span>Daily profit trigger</span><span id="rProfv"></span></div><div class="bar"><i id="rProfb"></i></div><div class="rs" id="rProfs"></div></div>
         <div class="rule" id="rTgt"><div class="rh"><span>Profit target</span><span id="rTgtv"></span></div><div class="bar"><i id="rTgtb"></i></div></div>
         <div class="rule"><div class="rh"><span>Max contracts</span><span id="aCon"></span></div></div>
         <div class="rule"><div class="rh"><span>Flat by 4:59 PM ET</span><span id="rFlat"></span></div></div>
@@ -730,7 +735,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
     <li><b>Pick a contract and a day.</b> <span id="introPick"></span> <b>Random</b> loads a day you haven't had recently. Its real date shows by default, so you can trade off whatever actually happened that day; turn on Blind days under Rules once you want to practice reading a day with no idea which one it is. MNQ is the small one: each tick is $0.50.</li>
     <li><b>Press <span class="k blue">&#9654; Play</span>.</b> The recorded day replays from your start time. <b>Next bar</b> beside it moves one candle at a time instead. Futures trade nearly around the clock: at the 5 PM close you can carry on into the 6 PM evening session.</li>
     <li><b>Press <span class="k">Trade</span>.</b> The order ticket opens and your order appears on the chart. Pick <span class="k red">Sell</span> or <span class="k blue">Buy</span>, pull the <b>TP</b> and <b>SL</b> tags to where you want them, then press the big button to send it.</li>
-    <li><b>Stay inside the account rules.</b> It's scored like a funded-account evaluation: reach the profit target without losing more than the trailing drawdown.</li>
+    <li><b>Stay inside the account rules.</b> It's scored like a funded-account evaluation: reach the profit target without losing more than the trailing drawdown. Under Rules you can add a daily profit trigger and a daily loss limit: hit one and it closes you out and locks the day.</li>
   </ol>
   <div class="kd-btns"><button id="introRules">See the rules</button><button class="pri" id="introGo">Start practicing</button></div>
 </dialog>
@@ -743,7 +748,8 @@ dialog .btns button.on:hover{background:var(--accentH)}
   <div class="qs"><span>Drawdown</span><div class="qchips" id="qTrail"><button data-v="i">Trails live</button><button data-v="e">End of day</button></div></div>
   <p class="note" id="sAcctNote"></p>
   <div class="qs"><span>Daily loss limit</span><div class="qchips" id="qDaily"><button data-v="0">Off</button><button data-v="250">$250</button><button data-v="500">$500</button><button data-v="1000">$1,000</button></div></div>
-  <p class="note" style="margin:4px 0 0">Your own guard rail: warnings at 50%, 75% and 90%, never a lock-out.</p>
+  <div class="qs"><span>Daily profit trigger</span><div class="qchips" id="qProfit"><button data-v="0">Off</button><button data-v="300">$300</button><button data-v="400">$400</button><button data-v="500">$500</button></div></div>
+  <p class="note" style="margin:4px 0 0">Like Tradovate's Risk Settings: when today's profit or loss reaches your number, open trades included, everything closes and you're locked out until the next session.</p>
   <details class="more"><summary>More settings: custom numbers, costs</summary>
   <label class="field" style="margin:8px 0 4px">Account type
     <select id="sAcct">
@@ -765,6 +771,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
     <label class="field">Commission per side, mini NQ / ES ($)<input id="sCommMini" type="number" step="0.01"></label>
     <label class="field">Commission per side, micro MNQ / MES ($)<input id="sCommMicro" type="number" step="0.01"></label>
     <label class="field">Daily loss limit, exact ($, 0 = off)<input id="sDaily" type="number" step="50" min="0" placeholder="e.g. 500"></label>
+    <label class="field">Daily profit trigger, exact ($, 0 = off)<input id="sProfit" type="number" step="50" min="0" placeholder="e.g. 400"></label>
   </div>
   <label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="sFlat"> Flatten automatically at 4:59 PM ET</label>
   <label style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="sBlind"> Blind days: hide a random day's date until the session ends</label>
@@ -798,8 +805,9 @@ const TFS=[[1,'1m'],[5,'5m'],[10,'10m'],[15,'15m'],[30,'30m'],[45,'45m'],[60,'1h
  * $1.99 a mini, $0.51 a micro. Both are editable under Rules. */
 /* Apex evaluation accounts, as third-party 2026 summaries publish them (Apex's own
  * pages weren't available to confirm). Intraday accounts trail live equity; EOD
- * accounts trail the closing balance. The daily loss limit is not part of a preset:
- * it's the trader's own guard rail, available on every account, and a warning only. */
+ * accounts trail the closing balance. The daily profit trigger and daily loss limit are
+ * not part of a preset: they are the trader's own, as in Tradovate's Risk Settings.
+ * Reaching either closes everything and locks the account until the next session. */
 const ACCOUNTS={
   i25:{label:'25K Intraday',start:25000,target:1500,dd:1000,maxMini:4,trail:'intraday'},
   e25:{label:'25K EOD',     start:25000,target:1500,dd:1000,maxMini:4,trail:'eod'},
@@ -807,7 +815,7 @@ const ACCOUNTS={
   e50:{label:'50K EOD',     start:50000,target:3000,dd:2000,maxMini:6,trail:'eod'}
 };
 const presetOf=k=>{const a=ACCOUNTS[k];return{start:a.start,target:a.target,dd:a.dd,maxMini:a.maxMini,trail:a.trail}};
-const DEF_SET={acct:'i25',...presetOf('i25'),daily:0,lock:100,commMini:1.99,commMicro:0.51,slip:0,flat:true,blind:false};
+const DEF_SET={acct:'i25',...presetOf('i25'),daily:0,profit:0,lock:100,commMini:1.99,commMicro:0.51,slip:0,flat:true,blind:false};
 const acctLabel=()=>SET.acct==='custom'?`Custom ${SET.trail==='eod'?'EOD':'Intraday'}`:ACCOUNTS[SET.acct].label;
 const store={
   get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}},
@@ -1014,7 +1022,7 @@ async function loadSession(sym,date,startKey,carry){
   if(carry){ORD=ORD.filter(o=>o.tif==='gtc')}   // into the evening session: the position and GTC orders come along, Day orders ended at the close
   else{P={q:0,avg:0,lots:[]};ORD=[];RT=null}
   LOCK={day:false,session:false};
-  DAY={startBal:ACC.balance};
+  DAY={startBal:equity()};             // a position carried into the evening counts from here, not from its entry
   view.follow=true;view.yz=1;view.ym=null;crossSticky=null;
   if(symChanged)loadTicketFor(sym);
   playing=false;updatePlayBtn();
@@ -1046,7 +1054,8 @@ function saveTicket(){if(!D)return;tkSaved[D.sym]={tpT:TK.tpT,slT:TK.slT,tpOn:TK
  * tab's memory (unlike beforeunload, which it mostly doesn't fire there). */
 function saveResume(){
   if(!D)return;
-  store.set('ppfut.resume',{sym:D.sym,date:D.date,blind:!!BLIND,bi:R.bi,si:R.si,price:R.price,P,ORD});
+  saveAcc();                           // fees and partial closes of a trade still open
+  store.set('ppfut.resume',{sym:D.sym,date:D.date,blind:!!BLIND,bi:R.bi,si:R.si,path:R.path,price:R.price,P,ORD,DAY,LOCK,n:ACC.n});
 }
 /** Restores it on the next load, in place of defaulting to the newest day.
  * Only on a plain visit -- a #sym= link from the Game Plan page is a request
@@ -1059,11 +1068,15 @@ async function tryResume(){
   BLIND=r.blind?r.date:null;$('selDate').value=BLIND?'blind':r.date;
   await reload();
   if(!D||D.sym!==r.sym||D.date!==r.date)return false;      // the day didn't actually load; fall back to the normal default
-  R.bi=Math.min(Math.max(0,r.bi||0),D.bars.length-1);R.si=r.si||0;R.path=null;
+  R.bi=Math.min(Math.max(0,r.bi||0),D.bars.length-1);R.si=r.si||0;
+  // the candle being drawn when the page went away: finish it, or start it over if its path wasn't saved
+  R.path=R.si>0&&Array.isArray(r.path)&&r.path.length>R.si?r.path:null;if(!R.path)R.si=0;
   if(isFinite(r.price))R.price=r.price;
   P=r.P||P;ORD=r.ORD||ORD;
   if(ORD.length)OID=Math.max(OID,...ORD.map(o=>o.id))+1;      // ids restored from before must not collide with ones made from here
-  DAY={startBal:ACC.balance-unreal()};   // today's P&L line reads from the balance you actually had this morning, not from reopening mid-day with a position already open
+  // today's P&L and any lock come back too: reloading the page is not a way around a daily limit
+  if(r.DAY&&r.n===ACC.n){DAY=r.DAY;LOCK=r.LOCK||LOCK;if(LOCK.day)banner(dayLockText(),LOCK.day==='profit'?'good':'bad')}
+  else DAY={startBal:ACC.balance};
   dirtyAll();
   return true;
 }
@@ -1093,6 +1106,7 @@ const tickVal=()=>I().tick*I().pv;
 function blockReason(){
   if(!D)return'Load a session first';
   if(ACC.status==='breached')return'Account breached: start a new attempt';
+  if(LOCK.day)return dayLockText();
   if(LOCK.session)return'Past 4:59 PM ET: flat for the day';
   if(R.bi>=D.bars.length)return'End of recorded data';
   return'';
@@ -1174,7 +1188,7 @@ function reorderPath(){
 }
 /** Move the price from a to b, filling anything that triggers on the way, nearest first. */
 function segment(a,b,gap){
-  if(LOCK.session){R.price=b;return}      // nothing fills after the 4:59 PM flat
+  if(LOCK.session||LOCK.day){R.price=b;return}      // nothing fills after the 4:59 PM flat, or once the day is locked
   const slip=SET.slip*I().tick;
   let guard=0;
   while(guard++<60&&a!==b){
@@ -1195,6 +1209,8 @@ function segment(a,b,gap){
       const d=Math.abs(fp-a);
       if(d<bestD){bestD=d;best=o;bestP=fp}
     }
+    const trip=dayTrip(a,b,gap);
+    if(trip&&(!best||trip.d<=bestD)){lockDay(trip.kind,trip.px-Math.sign(P.q)*slip);break}
     if(!best)break;
     if(best.type==='stoplimit'){
       // Triggered: from here on it is a plain limit order, filled now only if the limit is already marketable.
@@ -1257,6 +1273,25 @@ function liqPrice(targetEq){
   if(!isFinite(px))return null;
   return P.q>0?Math.max(px,R.price):Math.min(px,R.price);
 }
+/* ---------- daily profit trigger and daily loss limit ----------
+ * As in Tradovate's Risk Settings: today's P&L, open trades included, reaches the number,
+ * everything is closed, working orders are cancelled, and no order is taken until the next session. */
+const dayLockText=()=>LOCK.day==='profit'?'Daily profit trigger reached: done until the next session':'Daily loss limit reached: done until the next session';
+/** Where between a and b the open position takes the day to its trigger or its limit, or null. */
+function dayTrip(a,b,gap){
+  if(!P.q||LOCK.day||a===b)return null;
+  const up=b>a,kind=up===(P.q>0)?'profit':'loss',lim=kind==='profit'?SET.profit:SET.daily;
+  if(!(lim>0))return null;
+  const eqT=DAY.startBal+(kind==='profit'?lim:-lim);
+  if(kind==='loss'&&eqT<=floorAmt())return null;          // the account's own floor comes first
+  const tk=I().tick,raw=(P.avg+(eqT-ACC.balance)/(P.q*I().pv))/tk;
+  let px=(up?Math.ceil(raw-1e-6):Math.floor(raw+1e-6))*tk;
+  if(up?px>b:px<b)return null;
+  if(up?px<=a:px>=a)px=a;else if(gap)px=b;
+  return{kind,px,d:Math.abs(px-a)};
+}
+function lockDay(kind,px){LOCK.day=kind;DAY.tell=true;flattenNow('',px)}
+
 /** Account rules, checked after every price step. */
 function rules(barT){
   if(ACC.status==='breached')return;
@@ -1274,19 +1309,23 @@ function rules(barT){
     showFailed(fl);
     dirty.ui=true;return;
   }
+  if(!LOCK.day){                       // reached without a price move doing it, such as a limit set below where the day already is
+    const d=eq-DAY.startBal;
+    if(SET.profit>0&&d>=SET.profit)lockDay('profit');else if(SET.daily>0&&d<=-SET.daily)lockDay('loss');
+  }
+  const told=!!DAY.tell;let passedNow=false;
+  if(told){
+    DAY.tell=false;playing=false;updatePlayBtn();saveAcc();
+    banner(dayLockText(),LOCK.day==='profit'?'good':'bad');
+    say(LOCK.day==='profit'?'Daily profit trigger reached. You are done for today.':'Daily loss limit reached. You are done for today.',true);
+  }
   if(!ACC.passed&&P.q===0&&ACC.balance>=SET.start+SET.target){
-    ACC.passed=true;recordAttempt('passed','Profit target reached');saveAcc();
+    ACC.passed=passedNow=true;recordAttempt('passed','Profit target reached');saveAcc();
     banner('Profit target reached: '+usd(ACC.balance),'good');
     say('Profit target reached.',true);
     showPassed();
   }
-  // The daily loss limit is a heads-up only: nothing is closed and nothing is locked.
-  if(SET.daily>0&&!DAY.hit&&eq-DAY.startBal<=-SET.daily){
-    DAY.hit=true;playing=false;updatePlayBtn();
-    banner('Daily loss limit reached ('+usd(-SET.daily)+' today). Warning only: you can keep trading.','bad');
-    say('Warning. Daily loss limit reached.',true);
-    showDailyHit();
-  }
+  if(told&&!passedNow)showDayLocked();
   const sd=secOfDay(barT);
   if(SET.flat&&!LOCK.warn5&&sd>=16*3600+54*60&&sd<17*3600&&(P.q||ORD.length)){
     LOCK.warn5=true;warn('5 minutes to 4:59 PM ET: open positions will be closed','Five minutes to the close.');
@@ -1321,7 +1360,7 @@ function checkAlerts(){
     warn(`Drawdown ${pct}% used: ${usd(ddLeft)} left before the account fails`,`Warning. Drawdown ${pct} percent used.`,l1===3?'bad':'warn');
     pulse('rDD');
   }else if(l1<ALERT.dd&&ddUsed<LEVELS[ALERT.dd-1]-0.1)ALERT.dd=l1;      // re-arm once it has clearly recovered
-  if(SET.daily>0&&!DAY.hit){
+  if(SET.daily>0&&!LOCK.day){
     const dayUsed=Math.max(0,-(eq-DAY.startBal)/SET.daily),dayLeft=SET.daily+(eq-DAY.startBal);
     const l2=levelOf(dayUsed);
     if(l2>ALERT.day){
@@ -1363,14 +1402,16 @@ function showFailed(fl){
 }
 function showPassed(){
   modal('good','✓','Profit target reached',
-    `Balance closed at <b>${usd(ACC.balance)}</b>, ${usd(SET.target)} above the start, without touching the drawdown floor.`+attemptSummary(),
-    [{label:'Keep trading',primary:true},{label:'Start new attempt',fn:()=>resetAccount(true)}]);
+    `Balance closed at <b>${usd(ACC.balance)}</b>, ${usd(SET.target)} above the start, without touching the drawdown floor.`+(LOCK.day==='profit'?' Your daily profit trigger closed the trade, and the day is locked.':'')+attemptSummary(),
+    [LOCK.day?{label:'Go to next day',primary:true,fn:nextDay}:{label:'Keep trading',primary:true},{label:'Start new attempt',fn:()=>resetAccount(true)}]);
 }
-function showDailyHit(){
-  modal('warn','!','Daily loss limit reached',
-    `You're down <b>${usd(SET.daily)}</b> or more today, the daily limit you set for yourself. `+
-    `It's a heads-up only: nothing was closed and you're not locked out. Keep practising, or start fresh on the next day.`,
-    [{label:'Keep trading',primary:true},{label:'Go to next day',fn:nextDay}]);
+function showDayLocked(){
+  const win=LOCK.day==='profit',day=ACC.balance-DAY.startBal;
+  modal(win?'good':'warn',win?'✓':'!',win?'Profit locked in. Done for today.':'Daily loss limit reached',
+    (win?`Today reached your <b>${usd(SET.profit)}</b> trigger, so everything was closed for you. You finish the day at <b>${usd(day,true)}</b> after fees.`
+        :`Today reached your <b>${usd(SET.daily)}</b> limit, so everything was closed for you. You finish the day at <b>${usd(day,true)}</b> after fees.`)+
+    ' No more orders until the next session. You can still play the rest of the day and watch.',
+    [{label:'Go to next day',primary:true,fn:nextDay},{label:'Just watch'}]);
 }
 function resetAccount(skipConfirm){
   if(!skipConfirm&&!confirm('Start a new attempt? This clears the balance, drawdown floor and trade list.'))return;
@@ -2334,6 +2375,7 @@ function renderTV(){
   go.className='tvGo '+(s>0?'buy':'sell');$('tvGoT').textContent=s>0?'Buy':'Sell';
   $('tvGoS').textContent=n+' '+D.sym+(mk?' MARKET':' @ '+(TK.price?Number(TK.price).toLocaleString('en-US',{minimumFractionDigits:2}):'—')+' '+T);
   go.disabled=!!blockReason();
+  if(LOCK.day)$('tvGoS').textContent='Locked until the next session';
   // no order on the chart: the button starts one, as on TradingView
   if(pvHidden){go.className='tvGo idle';$('tvGoT').textContent='Start creating order'}
 }
@@ -2400,11 +2442,19 @@ function renderUI(){
   let dayLeft=null;
   if(SET.daily>0){
     dayLeft=Math.max(0,SET.daily+dp);const dl=dayLeft/SET.daily;
-    $('rDayv').textContent=DAY.hit?'REACHED · warning':usd(dayLeft)+' left';
+    $('rDayv').textContent=LOCK.day==='loss'?'REACHED · locked':usd(dayLeft)+' left';
     $('rDayb').style.width=(dl*100)+'%';$('rDayb').style.background=colFor(dl);
-    $('rDays').textContent=`${usd(SET.daily)} per session · today ${usd(dp,true)} · a warning, you're never locked out`;
-    setRule('rDay',DAY.hit||dl<.1?'bad':dl<.5?'warn':'');
-  }else{$('rDayv').textContent='Off';$('rDayb').style.width='0';$('rDays').textContent='Optional on any account: set your own under Rules (warning only)';setRule('rDay','off')}
+    $('rDays').textContent=`${usd(SET.daily)} per session · today ${usd(dp,true)} · closes everything and locks the day`;
+    setRule('rDay',LOCK.day==='loss'||dl<.1?'bad':dl<.5?'warn':'');
+  }else{$('rDayv').textContent='Off';$('rDayb').style.width='0';$('rDays').textContent='Set one under Rules: it closes everything and locks the day';setRule('rDay','off')}
+  if(SET.profit>0){
+    $('rProfv').textContent=LOCK.day==='profit'?'REACHED · locked':usd(dp,true)+' / '+usd(SET.profit);
+    $('rProfb').style.width=(LOCK.day==='profit'?100:Math.max(0,Math.min(1,dp/SET.profit))*100)+'%';
+    $('rProfs').textContent='Closes everything and locks the day, so a good day stays a good day';setRule('rProf','');
+  }else{$('rProfv').textContent='Off';$('rProfb').style.width='0';$('rProfs').textContent='Set one under Rules: it takes your profit for you and locks the day';setRule('rProf','off')}
+  $('mStrip').classList.toggle('lim',SET.daily>0||SET.profit>0);$('mStrip').classList.toggle('goal',SET.profit>0);
+  $('msProfW').style.display=SET.profit>0?'':'none';
+  $('msProf').textContent=LOCK.day==='profit'?'reached':(dp<0?'−$':'+$')+Math.abs(Math.round(dp)).toLocaleString('en-US')+' / $'+SET.profit.toLocaleString('en-US');$('msProf').style.color=LOCK.day==='profit'?'var(--up)':'';
   const prog=Math.max(0,Math.min(1,(ACC.balance-SET.start)/tgt));
   $('rTgtv').textContent=usd(ACC.balance-SET.start,true)+' / '+usd(tgt);
   $('rTgtb').style.width=(prog*100)+'%';
@@ -2413,9 +2463,9 @@ function renderUI(){
   const f=HIST.filter(h=>h.result==='failed').length,ps=HIST.filter(h=>h.result==='passed').length;
   $('attemptLine').textContent=`Attempt #${ACC.n}`+(HIST.length?` · earlier: ${f} failed, ${ps} passed`:'');
   $('msDayW').style.display=SET.daily>0?'':'none';
-  if(dayLeft!=null){$('msDay').textContent=DAY.hit?'reached':usd(dayLeft);$('msDay').style.color=colFor(dayLeft/SET.daily)}
+  if(dayLeft!=null){$('msDay').textContent=LOCK.day==='loss'?'reached':usd(dayLeft);$('msDay').style.color=colFor(dayLeft/SET.daily)}
   const st=ACC.status==='breached'?'breached':ACC.passed?'passed':'active';
-  for(const c of[$('stChip'),$('msChip')])c.textContent=st==='breached'?'FAILED':st==='passed'?'TARGET HIT':'ACTIVE';
+  for(const c of[$('stChip'),$('msChip')])c.textContent=st==='breached'?'FAILED':LOCK.day?'DAY LOCKED':st==='passed'?'TARGET HIT':'ACTIVE';
   $('stChip').className='chip '+st;$('msChip').className='ka-chip ka-end'+(st==='breached'?' bad':st==='passed'?' good':'');
   $('msTgt').textContent=usd(ACC.balance-SET.start,true)+' / '+usd(tgt);
   // phone strip
@@ -2737,7 +2787,7 @@ $('bCsv').onclick=()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='futures-practice-trades.csv';a.click();
 };
 $('bReset').onclick=()=>resetAccount(false);
-const sIds={sStart:'start',sTarget:'target',sDd:'dd',sLock:'lock',sDaily:'daily',sMax:'maxMini',sCommMini:'commMini',sCommMicro:'commMicro',sSlip:'slip'};
+const sIds={sStart:'start',sTarget:'target',sDd:'dd',sLock:'lock',sDaily:'daily',sProfit:'profit',sMax:'maxMini',sCommMini:'commMini',sCommMicro:'commMicro',sSlip:'slip'};
 const ACCT_NOTES={
   i25:'$25,000 start · $1,500 target · $1,000 drawdown that trails live equity (open profit included) · 4 minis / 40 micros.',
   e25:'$25,000 start · $1,500 target · $1,000 drawdown that moves only at the close · 4 minis / 40 micros.',
@@ -2754,23 +2804,25 @@ $('sAcct').onchange=()=>{const k=$('sAcct').value;if(ACCOUNTS[k])fillRuleFields(
 // editing a preset's own numbers turns it into a custom account
 ['sStart','sTarget','sDd','sMax','sTrail'].forEach(id=>$(id).addEventListener('input',()=>{if($('sAcct').value!=='custom'){$('sAcct').value='custom';acctNote()}}));
 function paintQuick(){
-  const k=$('sAcct').value,cus=k==='custom',size=cus?null:k.slice(1),tr=cus?($('sTrail').value==='eod'?'e':'i'):k[0],dl=+$('sDaily').value||0;
+  const k=$('sAcct').value,cus=k==='custom',size=cus?null:k.slice(1),tr=cus?($('sTrail').value==='eod'?'e':'i'):k[0],dl=+$('sDaily').value||0,pt=+$('sProfit').value||0;
   $$('#qSize button').forEach(b=>b.classList.toggle('on',b.dataset.v===size));
   $$('#qTrail button').forEach(b=>b.classList.toggle('on',b.dataset.v===tr));
   $$('#qDaily button').forEach(b=>b.classList.toggle('on',+b.dataset.v===dl));
+  $$('#qProfit button').forEach(b=>b.classList.toggle('on',+b.dataset.v===pt));
 }
 const curTrail=()=>{const k=$('sAcct').value;return k==='custom'?($('sTrail').value==='eod'?'e':'i'):k[0]};
 const curSize=()=>{const k=$('sAcct').value;return k==='custom'?(+$('sStart').value>=50000?'50':'25'):k.slice(1)};
-const pickAcct=(size,tr)=>{const dl=$('sDaily').value;$('sAcct').value=tr+size;$('sAcct').onchange();$('sDaily').value=dl;paintQuick()};
+const pickAcct=(size,tr)=>{const dl=$('sDaily').value,pt=$('sProfit').value;$('sAcct').value=tr+size;$('sAcct').onchange();$('sDaily').value=dl;$('sProfit').value=pt;paintQuick()};
 $$('#qSize button').forEach(b=>b.onclick=()=>pickAcct(b.dataset.v,curTrail()));
 $$('#qTrail button').forEach(b=>b.onclick=()=>pickAcct(curSize(),b.dataset.v));
 $$('#qDaily button').forEach(b=>b.onclick=()=>{$('sDaily').value=b.dataset.v;paintQuick()});
-$('sDaily').addEventListener('input',paintQuick);
+$$('#qProfit button').forEach(b=>b.onclick=()=>{$('sProfit').value=b.dataset.v;paintQuick()});
+$('sDaily').addEventListener('input',paintQuick);$('sProfit').addEventListener('input',paintQuick);
 $('dCancel').onclick=()=>$('dlg').close();
 $('dSave').onclick=()=>{
   const before={acct:SET.acct,start:SET.start,dd:SET.dd,trail:SET.trail,target:SET.target};
   const next={...SET};
-  for(const[k,v]of Object.entries(sIds)){const n=parseFloat($(k).value);if(isFinite(n))next[v]=n}
+  for(const[k,v]of Object.entries(sIds)){const n=parseFloat($(k).value);if(isFinite(n))next[v]=v==='daily'||v==='profit'?Math.max(0,n):n}
   next.acct=$('sAcct').value;next.trail=$('sTrail').value;next.flat=$('sFlat').checked;next.blind=$('sBlind').checked;
   const newAccount=['acct','start','dd','trail','target'].some(k=>before[k]!==next[k]);
   const used=ACC.trades.length>0||P.q!==0||ACC.balance!==ACC.peak;
