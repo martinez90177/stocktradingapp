@@ -78,6 +78,7 @@ export const SITE_NAV_CSS = `
   border-radius:2px 2px 0 0;background:#2962ff}
 .snav a.snav-tab[aria-current=page] svg{color:#5b8cff}
 .snav-tab .s{display:none}
+.snav a.snav-tab.due::before{content:"";position:absolute;left:24px;top:9px;width:8px;height:8px;border-radius:50%;background:#ff9800;box-shadow:0 0 0 2px #131722}
 .snav-right{margin-left:auto;display:flex;align-items:center;gap:8px;color:#787b86;font-size:12px;white-space:nowrap}
 @media (max-width:899px){
   .snav{padding-left:0;padding-right:0;height:calc(50px + env(safe-area-inset-top,0px))}
@@ -88,6 +89,7 @@ export const SITE_NAV_CSS = `
   .snav a.snav-tab:hover{background:transparent}
   .snav a.snav-tab[aria-current=page]::after{left:22%;right:22%}
   .snav-tab .l{display:none}
+  .snav a.snav-tab.due::before{left:calc(50% + 6px);top:6px}
   .snav-tab .s{display:inline}
 }
 /* phone on its side: the chart needs the height more than the labels do */
@@ -99,14 +101,26 @@ export const SITE_NAV_CSS = `
 @media print{.snav{display:none}}
 `;
 
+/**
+ * A dot on the Mind tab, on every page, when a check-in is waiting: before trading on a weekday, or from 4 PM ET when
+ * the day was started and not finished. Only once a plan is set there (src/checkin.ts), and never a popup.
+ */
+const DUE_JS = `(function(){window.__navDue=function(){try{
+var t=document.querySelector('.snav-tab[data-id=mind]'),g=function(k){return JSON.parse(localStorage.getItem(k)||'null')};if(!t)return;
+var p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(Date.now()),o={};
+p.forEach(function(x){o[x.type]=x.value});var d=o.year+'-'+o.month+'-'+o.day,w=new Date(d+'T12:00:00Z').getUTCDay(),x=(g('mind.days')||{})[d]||{};
+var due=!!g('mind.plan')&&w>0&&w<6&&(!x.post&&(!x.pre||+o.hour>=16));t.classList.toggle('due',due);
+t.title=due?(x.pre?'Check out: how did today go?':'Check in before you trade'):t.dataset.hint}catch(e){}};
+window.__navDue();document.addEventListener('visibilitychange',function(){if(!document.hidden)window.__navDue()})})()`;
+
 /** The bar's markup. `hrefs` lets a page built into reports/ point at latest.html. */
 export function siteNavHtml(active: NavPage, hrefs: Partial<NavHrefs> = {}, right = ""): string {
   const h = { ...DEFAULT_HREFS, ...hrefs };
   const tabs = ITEMS.map((it) => {
     const cur = it.id === active ? ` aria-current="page"` : "";
-    return `<a class="snav-tab" href="${h[it.id]}"${cur} title="${it.hint}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[it.id]}</svg><span class="l">${it.long}</span><span class="s">${it.label}</span></a>`;
+    return `<a class="snav-tab" data-id="${it.id}" data-hint="${it.hint}" href="${h[it.id]}"${cur} title="${it.hint}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[it.id]}</svg><span class="l">${it.long}</span><span class="s">${it.label}</span></a>`;
   }).join("");
-  return `<nav class="snav" aria-label="Site"><a class="snav-brand" href="${h.prep}"><i>MP</i>Market Prep</a><div class="snav-tabs">${tabs}</div><div class="snav-right" id="snavRight">${right}</div></nav>`;
+  return `<nav class="snav" aria-label="Site"><a class="snav-brand" href="${h.prep}"><i>MP</i>Market Prep</a><div class="snav-tabs">${tabs}</div><div class="snav-right" id="snavRight">${right}</div><script>${DUE_JS}</script></nav>`;
 }
 
 /** The bar with its stylesheet, ready to drop in as the first thing in <body>. */

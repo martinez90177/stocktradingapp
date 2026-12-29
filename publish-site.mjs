@@ -18,6 +18,7 @@ import { loadRules } from "./src/rules.ts";
 import { renderJournal } from "./src/journalpage.ts";
 import { renderPlan, loadPlanData } from "./src/planpage.ts";
 import { renderMind, loadMindData } from "./src/mindpage.ts";
+import { addMes } from "./src/mamba-mes.mjs";
 import { injectSiteNav } from "./src/sitenav.ts";
 import { injectTradeKit } from "./src/tradekit.ts";
 
@@ -80,9 +81,9 @@ const hasFutures = await readFile(join(futuresDir, "manifest.json"), "utf8").the
 if (hasFutures) {
   await cp(futuresDir, join(SITE, "futures"), { recursive: true });
   console.log("site/futures/       recorded NQ / MNQ / ES / MES bars for the futures page");
-  // Mamba's posted MNQ levels, for the futures page's drill
+  // Mamba's posted levels, for the futures and stocks pages; the SPY ones are also placed on MES here
   const mamba = await readFile(join(HERE, "mamba", "calls.json"), "utf8").catch(() => null);
-  if (mamba) await writeFile(join(SITE, "futures", "mamba.json"), mamba, "utf8");
+  if (mamba) await writeFile(join(SITE, "futures", "mamba.json"), JSON.stringify(await addMes(JSON.parse(mamba), HERE)), "utf8");
 } else {
   console.log("site/futures/       none recorded yet (tools/record-futures.mjs)");
 }

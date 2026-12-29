@@ -1535,7 +1535,7 @@ const mbLbl=(x,i)=>i?(i>1?'PT'+i:'Your target'):(x.dir>0?'▲ Buy':'▼ Sell')+(
 /** Empty space kept right of the newest candle, so the names never sit on it. */
 function mbRoom(){const V=mbView(),N=[...V.trades.flatMap(x=>[x.entry,...x.targets].map((p,i)=>mbLbl(x,i))),...V.quiet.map(q=>q.n)];if(!N.length)return 0;
   cx.font=cfont(fs()-1,600);return Math.max(...N.map(t=>cx.measureText(t).width))+26;}
-/** Where the candle it was posted in sits: the lines start there, not in the hours before. */
+/** Where the candle it was posted in sits: the shading starts there. The lines run the whole width, so earlier turns at them show. */
 function mbX(m){const mi=todayStart()+Math.max(1,m)-1;let i=G.right;while(i>G.left&&G.B[i].s>mi)i--;return Math.max(G.padL,G.x(i));}
 /** The path from each entry to its first target, shaded behind the candles. The first target is the one being traded. */
 function mbZones(){
@@ -1548,7 +1548,7 @@ function mbZones(){
  * other way stay off until Mamba posts something new. When price reaches the first target without you: wait for a
  * retest, let it go, or chase? The bigger timeframes sit beside the question; the answer is never given. */
 let PL=null,PLC='',PLTF=null;
-const planKey=V=>V.trades.map(x=>(x.t??x.m)+':'+x.dir+':'+x.entry).join('|');
+const planKey=V=>V.trades.map(x=>(x.t??x.m)+':'+x.dir+':'+(x.id||x.entry)).join('|');
 const planOpen=()=>!!PLC;
 const plWord=d=>d>0?'buy':'sell',plWay=d=>d>0?'up':'down';
 /** Once there's a plan, only that side is drawn as a trade; the other side stays as plain levels. */
@@ -1656,13 +1656,12 @@ const PLX={
 };
 function mbDraw(){
   const V=mbView(),{w,padL,padR,padT,ph}=G,xr=w-padR,seen=y=>y>=padT+2&&y<=padT+ph-2;G.mbTags=[];
-  V.quiet.forEach(({p})=>{const y=G.y(p);if(!seen(y))return;ln(padL,y,xr,y,MB_LV+'2e',1);ln(mbX(V.m),y,xr,y,MB_LV+'cc',1);G.mbTags.push([p,'#131722',MB_LV]);});
+  V.quiet.forEach(({p})=>{const y=G.y(p);if(!seen(y))return;ln(padL,y,xr,y,MB_LV+'b0',1);G.mbTags.push([p,'#131722',MB_LV]);});
   // targets first, entries last, so an entry is always on top
   const L=V.trades.flatMap(x=>[x.entry,...x.targets].map((p,i)=>({x,p,i}))).sort((a,b)=>b.i-a.i);
   L.forEach(({x,p,i})=>{const y=G.y(p);if(!seen(y))return;const c=MB_COL(x.dir);
-    if(!i)ln(padL,y,xr,y,c+'40',1);
-    if(i>1){ln(mbX(x.m),y,xr,y,MB_LV+'cc',1);G.mbTags.push([p,'#131722',MB_LV]);return;}      // PT2 is there to see, not to trade
-    ln(mbX(x.m),y,xr,y,c,i?1:2);G.mbTags.push([p,'#131722',c]);});
+    if(i>1){ln(padL,y,xr,y,MB_LV+'b0',1);G.mbTags.push([p,'#131722',MB_LV]);return;}      // PT2 is there to see, not to trade
+    ln(padL,y,xr,y,c,i?1:2);G.mbTags.push([p,'#131722',c]);});
   // the names, beside the price scale; an entry gets first pick of the space
   const F=fs(),h=F+7,top=padT+(w<600?2*F+14:0),put=[],fib=S.ind.fib?G.RGAP-mbRoom():0;
   cx.save();cx.font=cfont(F-1,600);cx.textAlign='left';cx.textBaseline='middle';

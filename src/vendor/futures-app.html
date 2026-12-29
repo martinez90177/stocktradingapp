@@ -593,7 +593,7 @@ dialog .btns button.on:hover{background:var(--accentH)}
   <span class="vsep mobile"></span>
   <div class="tfbar" id="tfbarM"></div><select id="tfSel" title="More timeframes" aria-label="More timeframes"></select>
   <span class="vsep"></span>
-  <button class="ind" id="bMamba" hidden title="The MNQ levels Mamba posted for this day, and which days have them">Mamba</button><button class="indVwap ind">VWAP</button><button class="indEma ind">EMA</button>
+  <button class="ind" id="bMamba" hidden title="The levels Mamba posted for this day, and which days have them">Mamba</button><button class="indVwap ind">VWAP</button><button class="indEma ind">EMA</button>
 </div>
 <main>
   <div id="chartCol">
@@ -1050,6 +1050,7 @@ async function ensureCtx(sym){
     CTX[sym]={h:h.bars,d:d.bars};histCache={};
   }catch(e){CTX[sym]={h:[],d:[],failed:true}}
   dirty.series=dirty.chart=true;
+  if(D&&D.sym===sym&&PL&&(PLC==='dir'||PLC==='chg')&&PLTF==null)planShow(PLC);      // the question was already up: fill in its daily and 4-hour directions
   return CTX[sym];
 }
 async function loadSession(sym,date,startKey,carry){
@@ -1180,7 +1181,7 @@ function lateRule(barT){
   if(sd>=LATE_ON&&sd<LATE_ON+60){
     playing=false;updatePlayBtn();saveAcc();say('Seven fifty nine. You are done for tonight.',true);
     modal('good','✓','7:59 PM. Done for tonight.','The Asia session starts at 8:00, and you don\u2019t trade it. Everything is closed and new orders are off until 8:30 AM.',
-      [...MB.only&&(D.sym==='MNQ'||D.sym==='NQ')&&!mbHasAm(D.sym,D.date)?[]:[{label:'Skip to the morning',primary:true,fn:skipToOpen}],{label:'Another day',fn:()=>randomDay(true)},{label:'Just watch'}]);
+      [...MB.only&&mbSym(D.sym)&&!mbHasAm(D.sym,D.date)?[]:[{label:'Skip to the morning',primary:true,fn:skipToOpen}],{label:'Another day',fn:()=>randomDay(true)},{label:'Just watch'}]);
   }
 }
 /** Run the replay on to the New York open, keeping the day's results and limits. */
@@ -2963,7 +2964,7 @@ const reload=()=>{labelStarts();paintSess();
  * gets set, and the dropdown value and toast that follow from that, differ. */
 /** "Only trade his levels": nothing opens on MNQ / NQ unless one of his sets is out and still counts. */
 const LVL_TXT='Watch only: no Mamba levels right now. New trades open when they\u2019re posted.';
-const lvlOff=()=>!!(MB.only&&D&&(D.sym==='MNQ'||D.sym==='NQ')&&Object.keys(MB.calls).length&&!mbSet());
+const lvlOff=()=>!!(MB.only&&D&&mbSym(D.sym)&&Object.keys(MB.calls).length&&!mbSet());
 function lvlRule(){
   const off=lvlOff();
   if(off&&!P.q&&ORD.length){ORD=[];dirty.orders=dirty.chart=dirty.ladder=true;toast('Waiting orders cancelled: those levels are done','warn',4000)}
@@ -2981,18 +2982,19 @@ function mbStart(sym,date,start){
 const eveStart=()=>$('selStart').value>='18:00';
 /** Loaded a day with nothing from Mamba for the part of the day being replayed: offer one that has it. */
 function mbAsk(){
-  const sym=D&&D.sym;if(!(MB.on||MB.only)||(sym!=='MNQ'&&sym!=='NQ')||D.date!==(BLIND||$('selDate').value)||ACC.status==='breached'||$('mdl').open)return;
+  const sym=D&&D.sym;if(!(MB.on||MB.only)||!mbSym(sym)||D.date!==(BLIND||$('selDate').value)||ACC.status==='breached'||$('mdl').open)return;
   if(!Object.keys(MB.calls).length)return;            // the list itself didn't load: say nothing
   const eve=eveStart(),night=mbNight(sym,D.date),am=mbHasAm(sym,D.date);if(eve?night:am)return;
   const day=BLIND?'this day':longDate(D.date).replace(/, \d{4}$/,'');
   modal('','?',eve?'No Mamba levels for this night':am||night?'No Mamba levels for this morning':'No Mamba levels for this day',
-    `Mamba has no ${eve?'after-hours':'MNQ'} levels saved for <b>${day}</b>. ${!eve&&night?'There are after-hours levels from the night before. ':eve&&am?'There are levels for the morning. ':''}Want to practice a day that has them?`,
+    `Mamba has no ${eve?'after-hours':mbMes(sym)?'SPY':'MNQ'} levels saved for <b>${day}</b>. ${!eve&&night?'There are after-hours levels from the night before. ':eve&&am?'There are levels for the morning. ':''}Want to practice a day that has them?`,
     [{label:'Pick another day',primary:true,fn:()=>randomDay(true)},
      ...(eve?am:night)?[{label:eve?'Go to the morning':'Use the night before',fn:()=>{$('selStart').value=eve?'09:30':'18:00';reload()}}]:[],
      {label:MB.only?'Just watch':'Stay here'}]);
 }
 function randomDay(mamba){
   mamba=mamba===true;
+  if(mamba&&eveStart()&&mbMes($('selSym').value))$('selStart').value='09:30';      // SPY levels are for the day session only
   const sym=$('selSym').value,all=MAN.symbols[sym].dates.map(d=>d.date).filter(d=>!mamba||(eveStart()?mbNight(sym,d):mbHasAm(sym,d))),seen=store.get('ppfut.seen',[]);
   let pool=all.filter(d=>!seen.includes(d)&&!(D&&D.date===d));
   if(!pool.length){store.set('ppfut.seen',[]);pool=all.filter(d=>!(D&&D.date===d))}
@@ -3132,9 +3134,11 @@ document.addEventListener('keydown',e=>{
  * on screen (or that there's no post for it), and lists the days that have one.
  * The stop-and-ask quiz is off until it's switched on there.
  * ==================================================================== */
-let MB={calls:{},notes:{},note:null,posts:[],nights:[],night:null,on:store.get('ppfut.mamba',1),only:store.get('ppfut.mbOnly',1),plan:store.get('ppfut.mbPlan',1),quiz:store.get('ppfut.mbQuiz',0),day:null,ev:[],k:0,score:store.get('ppfut.mbScore',{right:0,n:0}),pending:[]};
+let MB={calls:{},mes:{},notes:{},note:null,posts:[],nights:[],night:null,on:store.get('ppfut.mamba',1),only:store.get('ppfut.mbOnly',1),plan:store.get('ppfut.mbPlan',1),quiz:store.get('ppfut.mbQuiz',0),day:null,ev:[],k:0,score:store.get('ppfut.mbScore',{right:0,n:0}),pending:[]};
 const MB_STOP=25;
-const mbDay=(sym,date)=>(sym==='MNQ'||sym==='NQ')?MB.calls[date]||null:null;
+/** MNQ and NQ use the MNQ posts. MES and ES use the SPY posts, already placed on MES by matching candles (src/mamba-mes.mjs). */
+const mbMes=sym=>sym==='MES'||sym==='ES',mbSym=sym=>sym==='MNQ'||sym==='NQ'||mbMes(sym);
+const mbDay=(sym,date)=>(mbMes(sym)?MB.mes:mbSym(sym)?MB.calls:{})[date]||null;
 /** His after-hours list is for the night he posted it and no other: the session dated the next day opens at 6 PM that evening. */
 function mbNight(sym,date){
   if(sym!=='MNQ'&&sym!=='NQ')return null;
@@ -3167,7 +3171,7 @@ function mbState(){
   // the trade in words, so nobody has to work it out from the lines
   if(set){
     const V=mbView(),say=V.trades.slice(0,2).map(x=>`<b class="${x.dir>0?'b':'s'}">${x.dir>0?'buy above':'sell below'} ${+x.entry}</b>`).join(' or ');
-    const p=mbPiv(),who=set==='pm'?'Mamba tonight':p?'Mamba, '+mb12(p.h):'Mamba';
+    const p=mbPiv(),who=mbMes(D.sym)?'Mamba’s SPY'+(p?', '+mb12(p.h):''):set==='pm'?'Mamba tonight':p?'Mamba, '+mb12(p.h):'Mamba';
     return[set==='pm'?'pm':'am',say?who+': '+say:mbView(true).trades.length?who+': nothing on your side right now':set==='pm'?'Mamba: after-hours levels, no set trade':'Mamba: levels, no set trade'];
   }
   if(h>='16:00'&&h<'18:00')return['','Mamba: trading day over'];
@@ -3175,7 +3179,7 @@ function mbState(){
   return['',MB.day||MB.note&&MB.note.morning?'Mamba: morning levels not posted yet':MB.note?'Mamba: no morning list, a callout comes later':'Mamba: no morning levels'];
 }
 async function mbLoad(){
-  try{const j=await getJson('futures/mamba.json');for(const d of j.days){if(d.over)MB.calls[d.date]=d;else if(d.morning||d.callouts)MB.notes[d.date]=d;if(d.evening)MB.nights.push({on:d.date,...d.evening})}}catch(e){}
+  try{const j=await getJson('futures/mamba.json');for(const d of j.days){if(d.mes)MB.mes[d.date]={date:d.date,...d.mes,spy:d.spy};if(d.over)MB.calls[d.date]=d;else if(d.morning||d.callouts)MB.notes[d.date]=d;if(d.evening)MB.nights.push({on:d.date,...d.evening})}}catch(e){}
 }
 const hm=t=>hhmm(t);
 function mbOutcome(j0,entry,dir,target,end){
@@ -3194,7 +3198,7 @@ function mbSetup(){
   PL=null;PLTF=null;PLC='';$('plCard').hidden=true;$('plPill').hidden=true;
   MB.day=null;MB.pv=[];MB.ev=[];MB.k=0;MB.pending=[];MB.ask=false;$('mbCard').hidden=true;
   const d=D&&mbDay(D.sym,D.date);MB.note=D&&mbNote(D.sym,D.date);MB.posts=[];
-  $('bMamba').hidden=!(D&&(D.sym==='MNQ'||D.sym==='NQ')&&Object.keys(MB.calls).length);
+  $('bMamba').hidden=!(D&&mbSym(D.sym)&&Object.keys(MB.calls).length);
   MB.night=null;MB.nightT=MB.nightEnd=MB.postT=0;MB.dayEnd=Infinity;
   const n=D&&mbNight(D.sym,D.date);
   if(n){
@@ -3213,7 +3217,7 @@ function mbSetup(){
     const t=nowT();for(const p of MB.posts)p.told=t>p.t;
   }
   if(!d)return;
-  MB.day=d;
+  MB.day={...d};MB.fit=null;MB.fitR=0;
   const B=D.bars,J=[];
   for(let j=0;j<B.length;j++)if(tradingDate(B[j][0])===D.date){const h=hm(B[j][0]);if(h>=d.posted&&h<'16:00')J.push(j)}
   if(!J.length)return;
@@ -3221,8 +3225,10 @@ function mbSetup(){
   MB.postT=B[J[0]][0];
   MB.nightEnd=Math.min(MB.nightEnd,MB.postT);      // the morning post replaces the after-hours list
   MB.dayEnd=B[J[J.length-1]][0]+60;
-  MB.pv=(d.pivots||[]).filter(p=>p.sym==='MNQ'&&p.to).map(p=>{const j=J.find(j=>hm(B[j][0])>=p.time);return{h:p.time,setup:[p.from,p.to],t:j==null?Infinity:B[j][0]}}).filter(p=>p.t<Infinity);
+  MB.pv=(d.pivots||[]).filter(p=>p.sym===(mbMes(D.sym)?'MES':'MNQ')&&p.to).map(p=>{const j=J.find(j=>hm(B[j][0])>=p.time);return{h:p.time,spy:p.spy,setup:[p.from,p.to],t:j==null?Infinity:B[j][0]}}).filter(p=>p.t<Infinity);
   for(const p of MB.pv)p.told=nowT()>p.t;
+  if(d.fit)MB.fit=d.fit.map(([h,r])=>{const j=J.find(j=>hm(B[j][0])>=h);return{r,t:j==null?Infinity:B[j][0]}});
+  mbFit();
   add(J[0],{k:'post'});
   const after=[d.posted,'09:35',d.data||''].sort().pop();
   for(const [side,lv,dir] of [['Over',d.over,1],['Under',d.under,-1]]){
@@ -3260,6 +3266,13 @@ function mbOpen(){
       (P.length<MB.posts.length?`<div>${P.length?'Another':'A'} post comes at ${mb12(MB.posts[P.length].h)} ET. The replay hasn't reached that time yet.</div>`:'')+
       (MB.note.morning?'':'<div class="mute">No full list this day, only what you see here.</div>')}
   else if(!d)now='He posted no morning levels for this day.';
+  else if(d.spy&&(!MB.postT||nowT()>=MB.postT)){
+    const c=(k,i)=>`${fx(d[k][i])}<small>SPY ${+d.spy[k][i]}</small>`;
+    now=`Posted for SPY at ${mb12(d.posted)} ET.
+    <div class="mb-lv"><i></i><i>Entry</i><i>Target PT1</i><i>Target PT2</i>
+    <span class="up">Long over</span><b>${c('over',0)}</b><span>${c('over',1)}</span><span>${c('over',2)}</span>
+    <span class="dn">Short under</span><b>${c('under',0)}</b><span>${c('under',1)}</span><span>${c('under',2)}</span></div>`
+    +mbPivs().map(p=>`<div style="margin-top:8px">New pivot, ${mb12(p.h)} ET: <b>${fx(p.setup[0])} → ${fx(p.setup[1])}</b> <span class="mute">(SPY ${p.spy.join(' → ')})</span></div>`).join('')}
   else if(MB.postT&&nowT()<MB.postT)now=`Posted at ${mb12(d.posted)} ET. The replay hasn't reached that time yet.`;
   else now=`Posted ${mb12(d.posted)} ET.${d.data?`<br>Economic data came out at ${mb12(d.data)}. He waits for it before trading.`:''}
     <div class="mb-lv"><i></i><i>Entry</i><i>Target PT1</i><i>Target PT2</i>
@@ -3274,12 +3287,12 @@ function mbOpen(){
     pmBox=`<div class="mb-now pm"><b class="mb-h">After hours${BLIND?'':', '+eveOf(D.date)+' night'}${tag('pm')}</b><small>6 PM until his morning post</small>${night}</div>`;
   const recent=days.slice(0,9),older=days.slice(9);
   $('mbDlg').innerHTML=`<h3>Mamba's levels</h3>
-    <p class="kd-note">The MNQ levels Mamba really posted in his Discord, saved for ${days.length} days up to ${chip(days[0])}. Only one set is ever on the chart: after hours, then morning.</p>
+    <p class="kd-note">${mbMes(D.sym)?`The SPY levels Mamba really posted, placed on ${D.sym} by lining up that morning’s SPY and MES candles minute by minute, and rechecked through the day. Saved for ${days.length} days up to ${chip(days[0])}.`:`The MNQ levels Mamba really posted in his Discord, saved for ${days.length} days up to ${chip(days[0])}. Only one set is ever on the chart: after hours, then morning.`}</p>
     <h4>${name}</h4>
-    ${set==='pm'?pmBox+amBox:amBox+pmBox}
+    ${mbMes(D.sym)?amBox:set==='pm'?pmBox+amBox:amBox+pmBox}
     <label class="mb-opt"><span>Show his lines on the chart</span><span class="tsw"><input type="checkbox" id="mbOn"${MB.on?' checked':''}><i></i></span></label>
     <label class="mb-opt"><span>Ask for my plan<small>Up or down when levels land, and what now if price runs without you</small></span><span class="tsw"><input type="checkbox" id="mbPlan"${MB.plan?' checked':''}><i></i></span></label>
-    <label class="mb-opt"><span>Quiz me at his levels<small>Pauses when price gets there and asks: enter, wait or skip?</small></span><span class="tsw"><input type="checkbox" id="mbQuiz"${MB.quiz?' checked':''}><i></i></span></label>
+    <label class="mb-opt"${mbMes(D.sym)?' hidden style="display:none"':''}><span>Quiz me at his levels<small>Pauses when price gets there and asks: enter, wait or skip?</small></span><span class="tsw"><input type="checkbox" id="mbQuiz"${MB.quiz?' checked':''}><i></i></span></label>
     <label class="mb-opt"><span>Only trade his levels<small>The replay starts when he posted, and new trades wait until then</small></span><span class="tsw"><input type="checkbox" id="mbOnly"${MB.only?' checked':''}><i></i></span></label>
     <h4>Days with his levels</h4>
     <div class="mb-days">${recent.map(x=>`<button data-d="${x}" class="${!BLIND&&x===D.date?'on':''}">${chip(x)}</button>`).join('')}</div>
@@ -3311,11 +3324,11 @@ function mbTick(){
   if(!c.hidden){if(MB.ask)return;c.hidden=true}      // an unanswered question holds everything; a note just goes away
   // results of earlier answers, once the replay has reached them
   for(const p of MB.pending.slice())if(p.e.out.j!=null&&R.bi>p.e.out.j||p.e.out.j==null&&R.bi>=D.bars.length){MB.pending=MB.pending.filter(x=>x!==p);mbReveal(p);return}
-  while(MB.k<MB.ev.length&&MB.ev[MB.k].j<R.bi){const e=MB.ev[MB.k++];if(!MB.quiz&&e.k!=='post'&&e.k!=='his')continue;mbFire(e);if(!c.hidden)break}
+  while(MB.k<MB.ev.length&&MB.ev[MB.k].j<R.bi){const e=MB.ev[MB.k++];if((!MB.quiz||mbMes(D.sym))&&e.k!=='post'&&e.k!=='his')continue;mbFire(e);if(!c.hidden)break}
 }
 function mbFire(e){
   const d=MB.day;
-  if(e.k==='post'){toast(`Mamba's morning levels (${mb12(d.posted)}): Over ${d.over.join(' → ')} · Under ${d.under.join(' → ')}`,'',8000);dirty.chart=true;return}
+  if(e.k==='post'){toast(`${mbMes(D.sym)?'Mamba’s SPY levels, on '+D.sym:'Mamba\'s morning levels'} (${mb12(d.posted)}): Over ${d.over.join(' → ')} · Under ${d.under.join(' → ')}`,'',8000);dirty.chart=true;return}
   if(e.k==='pt'){toast(`${e.side} PT${e.n} ${fx(e.p)} hit at ${mbT(e.j)}`,'',4500);return}
   if(e.k==='his'){const x=e.x;toast(`Mamba's own trade (${x.src}, ${mb12(x.time)}): ${x.side} ${x.price}${x.note?' · '+x.note:''}`,'warn',9000);say('Mamba entered.',true);return}
   // a decision: stop and ask
@@ -3359,13 +3372,24 @@ function mbCard(t,body,btns,cb){
  * Buys are aqua and sells are pink, because the candles already use green and red. */
 const MB_COL=d=>d>0?'#4dd0e1':'#ff7eb6',MB_LV='#d1d4dc';
 /** What's on the chart right now: the live trades, and the other prices he listed. */
+/** SPY's gap to MES drifts through the day, so the MES levels are nudged to the newest fit that had been measured by now.
+ *  Never while in a trade or with an order working: the lines a trade was planned on stay put until it's over. */
+function mbFit(){
+  const d=MB.day;if(!MB.fit||!d||!d.spy)return;
+  const now=nowT(),f=MB.fit.filter(x=>x.t<=now).pop()||MB.fit[0];if(f.r===MB.fitR)return;
+  if(MB.fitR&&(P.q!==0||ORD.length)&&now>=(MB.fitT||0))return;
+  const on=p=>Math.round(p*f.r*4)/4;MB.fitR=f.r;MB.fitT=f.t;
+  d.over=d.spy.over.map(on);d.under=d.spy.under.map(on);for(const p of MB.pv)if(p.spy)p.setup=p.spy.map(on);
+  dirty.chart=true;
+}
 function mbView(raw){
+  mbFit();
   const set=MB.on&&D?mbSet():null;if(!set)return{trades:[],quiet:[]};const nm=new Map();
-  const mk=(a,t)=>({dir:a[1]>a[0]?1:-1,entry:a[0],targets:a.slice(1),t});
+  const mk=(a,t,id)=>({dir:a[1]>a[0]?1:-1,entry:a[0],targets:a.slice(1),t,id});       // id: the posted price, which stays the same when a level is nudged
   let trades=[],all=[],t0=0;
   if(set==='am'){
     const d=MB.day,p=mbPiv();t0=MB.postT;all=[...d.over,...d.under];nm.set(d.over[0],'Morning buy');nm.set(d.under[0],'Morning sell');
-    trades=p?[mk(p.setup,p.t)]:[mk(d.over,t0),mk(d.under,t0)];          // a pivot takes over from the morning list
+    trades=p?[mk(p.setup,p.t,p.spy&&p.spy[0])]:[mk(d.over,t0,d.spy&&d.spy.over[0]),mk(d.under,t0,d.spy&&d.spy.under[0])];          // a pivot takes over from the morning list
   }else if(set==='pm'){
     t0=MB.nightT;all=MB.night.levels||[];if(MB.night.setup)trades=[mk(MB.night.setup,t0)];
   }else{
@@ -3383,7 +3407,7 @@ function mbRoom(){
   const V=mbView(),N=[...V.trades.flatMap(x=>[x.entry,...x.targets].map((p,i)=>mbLbl(x,i))),...V.quiet.map(q=>q.n)];if(!N.length)return 0;
   cx.font='600 '+FONT();return Math.max(...N.map(t=>cx.measureText(t).width))+30;
 }
-/** Where the candle he posted in sits: his lines start there, not in the hours before. */
+/** Where the candle he posted in sits: the shading starts there. The lines run the whole width, so earlier turns at them show. */
 function mbX(g,t){let a=0,b=SER.length-1;while(a<b){const m=(a+b+1)>>1;if(SER[m][0]<=t)a=m;else b=m-1}return Math.max(0,Math.min(g.w,xOf(g,a)))}
 /** The path from each entry to its first target, shaded behind the candles. The first target is the one being traded. */
 function mbZones(g){
@@ -3397,7 +3421,7 @@ function mbZones(g){
  * other way stay off until Mamba posts something new. When price reaches the first target without you: wait for a
  * retest, let it go, or chase? The bigger timeframes sit beside the question; the answer is never given. */
 let PL=null,PLC='',PLTF=null;
-const planKey=V=>V.trades.map(x=>(x.t??x.m)+':'+x.dir+':'+x.entry).join('|');
+const planKey=V=>V.trades.map(x=>(x.t??x.m)+':'+x.dir+':'+(x.id||x.entry)).join('|');
 const planOpen=()=>!!PLC;
 const plWord=d=>d>0?'buy':'sell',plWay=d=>d>0?'up':'down';
 /** Once there's a plan, only that side is drawn as a trade; the other side stays as plain levels. */
@@ -3501,13 +3525,12 @@ const PLX={
 function mbDraw(g,tags){
   const V=mbView();if(!V.trades.length&&!V.quiet.length)return;
   const seen=y=>y>=-4&&y<=g.h+4,ray=(x0,y,col,w,dash)=>{const yy=Math.round(y)+(w%2?.5:0);cx.strokeStyle=col;cx.lineWidth=w;cx.setLineDash(dash||[]);cx.beginPath();cx.moveTo(x0,yy);cx.lineTo(g.w,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1};
-  for(const {p} of V.quiet){const y=yOf(g,p);if(!seen(y))continue;ray(0,y,MB_LV+'2e',1);ray(mbX(g,V.t0),y,MB_LV+'cc',1);tags.push({price:p,color:MB_LV})}
+  for(const {p} of V.quiet){const y=yOf(g,p);if(!seen(y))continue;ray(0,y,MB_LV+'b0',1);tags.push({price:p,color:MB_LV})}
   // targets first, entries last, so an entry is always on top
   const L=V.trades.flatMap(x=>[x.entry,...x.targets].map((p,i)=>({x,p,i}))).sort((a,b)=>b.i-a.i);
   for(const {x,p,i} of L){const y=yOf(g,p);if(!seen(y))continue;const c=MB_COL(x.dir);
-    if(!i)ray(0,y,c+'40',1);
-    if(i>1){ray(mbX(g,x.t),y,MB_LV+'cc',1);tags.push({price:p,color:MB_LV});continue}      // PT2 is there to see, not to trade
-    ray(mbX(g,x.t),y,c,i?1:2);tags.push({price:p,color:c});
+    if(i>1){ray(0,y,MB_LV+'b0',1);tags.push({price:p,color:MB_LV});continue}      // PT2 is there to see, not to trade
+    ray(0,y,c,i?1:2);tags.push({price:p,color:c});
   }
   // the names, beside the price scale; an entry gets first pick of the space
   cx.font='600 '+FONT();cx.textAlign='left';cx.textBaseline='middle';

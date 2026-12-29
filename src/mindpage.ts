@@ -19,6 +19,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { siteNav } from "./sitenav.ts";
+import { CHECKIN_CSS, CHECKIN_HTML, CHECKIN_JS } from "./checkin.ts";
 
 type Bar = number[]; // [t, o, h, l, c, v]
 
@@ -146,17 +147,20 @@ export function renderMind(data: MindData | null, reportHref = "index.html"): st
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#131722">
 <title>Mind &middot; Market Prep</title>
-<style>${CSS}</style>
+<style>${CSS}${CHECKIN_CSS}</style>
 </head><body>
 ${siteNav("mind", { prep: reportHref })}
 <main class="wrap">
   <header class="top">
     <h1>Mind</h1>
-    <p>Write down why you got in and why you got out. Your score is how often both were planned. Profit and loss don't count here.</p>
+    <p>Check in before you trade and after you're done. The score is whether you stuck to the plan. Profit and loss don't count here.</p>
   </header>
+
+  ${CHECKIN_HTML}
 
   <section class="card" aria-labelledby="hLog">
     <h2 id="hLog">Trade log</h2>
+    <p class="hint top0">Write down why you got in and why you got out.</p>
     <form id="inForm" autocomplete="off">
       <h3 class="step"><i>1</i>Getting in</h3>
       <div class="seg side2" id="inSide" role="group" aria-label="Long or short"><button type="button" data-v="long" aria-pressed="false">Long</button><button type="button" data-v="short" aria-pressed="false">Short</button></div>
@@ -263,6 +267,7 @@ ${siteNav("mind", { prep: reportHref })}
 </div>
 
 <script>const DATA=${json};</script>
+<script>${CHECKIN_JS}</script>
 <script>${JS}</script>
 </body></html>`;
 }
