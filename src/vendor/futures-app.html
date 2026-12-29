@@ -141,11 +141,33 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 332px;min-height:0}
 #mbCard .mb-btns button{flex:1;padding:9px 6px;font-weight:600;border:1px solid var(--line);border-radius:4px}
 #mbCard .mb-btns button.go{background:#2962ff;border-color:#2962ff;color:#fff}
 #mbCard .mb-foot{margin-top:8px;font-size:12px;color:var(--mute)}
+#plPill{position:absolute;left:12px;z-index:6;border:1px solid #363a45;background:#1e222df2;color:#d1d4dc;border-radius:14px;padding:5px 12px;font:600 12.5px/1.3 inherit;font-family:inherit;cursor:pointer}
+#plPill.b{border-color:#4dd0e1;color:#4dd0e1}#plPill.s{border-color:#ff7eb6;color:#ff7eb6}#plPill.q{background:#f0f3fa;color:#131722}
+#plPill[hidden],#plCard[hidden]{display:none}
+#plCard{position:absolute;left:12px;bottom:34px;z-index:8;width:min(370px,calc(100% - 24px));box-sizing:border-box;background:#1e222d;border:1px solid #434651;border-radius:10px;padding:14px;box-shadow:0 12px 40px #000a;font-size:13px;line-height:1.45;color:#b2b5be}
+#plCard h4{margin:0 0 4px;font-size:16px;font-weight:600;color:#f0f3fa}
+#plCard p{margin:0 0 10px}
+#plCard .pl-tf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}
+#plCard .pl-tf button{display:block;min-width:0;height:auto;line-height:1.35;border:1px solid #363a45;border-radius:6px;background:#131722;color:#9598a1;padding:7px 4px;font-size:12px;font-family:inherit;cursor:pointer;text-align:center}
+#plCard .pl-tf button.on{border-color:#2962ff}
+#plCard .pl-tf b{display:block;font-size:13.5px;font-weight:600;color:#d1d4dc}
+#plCard .pl-tf b.b{color:#4dd0e1}#plCard .pl-tf b.s{color:#ff7eb6}
+#plCard .pl-go{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#plCard .pl-go button{display:block;min-width:0;height:auto;white-space:normal;text-align:center;line-height:1.3;border:1px solid #434651;border-radius:8px;background:#2a2e39;color:#f0f3fa;padding:10px 8px;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;min-height:44px}
+#plCard .pl-go button.b{border-color:#4dd0e1;color:#4dd0e1}#plCard .pl-go button.s{border-color:#ff7eb6;color:#ff7eb6}
+#plCard .pl-go small{display:block;font-size:12px;font-weight:400;color:#b2b5be;margin-top:2px}
+#plCard .pl-no{display:block;margin:8px auto 0;border:0;background:none;color:#9598a1;font-family:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px 10px}
+@keyframes plNudge{30%{transform:translateX(-6px)}60%{transform:translateX(6px)}}
+#plCard.nudge{animation:plNudge .25s 2}
+@media (max-width:900px){#plCard{left:8px;bottom:8px;width:calc(100% - 16px);padding:12px}#plPill{left:8px}}
 #bMamba.on{color:#f0b90b}
 #bMamba.on.pm{color:#b9a4ff}
-#legend .mbs{display:block;color:var(--mute)}
+#legend .mbs{display:block;width:fit-content;color:var(--mute);background:#131722d9}
 #legend .mbs.am{color:#f0b90b}
 #legend .mbs.pm{color:#b9a4ff}
+#legend .mbs b{font-weight:600}
+#legend .mbs b.b{color:#4dd0e1}
+#legend .mbs b.s{color:#ff7eb6}
 #mbDlg .mb-now{border-left-width:3px}
 #mbDlg .mb-now.am{border-left-color:#f0b90b}
 #mbDlg .mb-now.pm{border-left-color:#a78bfa}
@@ -597,6 +619,8 @@ dialog .btns button.on:hover{background:var(--accentH)}
       </div>
       <div id="lvPal" hidden></div>
       <div id="mbCard" hidden></div>
+      <button id="plPill" type="button" title="Your plan for these levels" hidden></button>
+      <div id="plCard" role="group" aria-label="Your plan" hidden></div>
     </div>
     </div>
     <div id="playbar" class="rb">
@@ -1089,7 +1113,7 @@ function saveTicket(){if(!D)return;tkSaved[D.sym]={tpT:TK.tpT,slT:TK.slT,tpOn:TK
 function saveResume(){
   if(!D)return;
   saveAcc();                           // fees and partial closes of a trade still open
-  store.set('ppfut.resume',{sym:D.sym,date:D.date,blind:!!BLIND,bi:R.bi,si:R.si,path:R.path,g:R.g||null,price:R.price,P,ORD,DAY,LOCK,RT,n:ACC.n});
+  store.set('ppfut.resume',{sym:D.sym,date:D.date,blind:!!BLIND,bi:R.bi,si:R.si,path:R.path,g:R.g||null,price:R.price,P,ORD,DAY,LOCK,RT,PL,n:ACC.n});
 }
 /** Restores it on the next load, in place of defaulting to the newest day.
  * Only on a plain visit -- a #sym= link from the Game Plan page is a request
@@ -1112,7 +1136,7 @@ async function tryResume(){
   if(r.DAY&&r.n===ACC.n){DAY=r.DAY;LOCK=r.LOCK||LOCK;if(LOCK.day)banner(dayLockText(),LOCK.day==='profit'?'good':'bad')}
   else DAY={startBal:ACC.balance};
   if(!LOCK.day&&ACC.status!=='breached'){LOCK.late=lateOff(nowT());banner(LOCK.late?LATE_TXT:'','info')}
-  mbSetup();LOCK.lvl=null;lvlRule();   // again, now that the replay is back where it was
+  mbSetup();PL=r.PL||null;if(PL&&PL.run&&PL.run.kind==='ask'){PL.run=null;PL.hit=true}LOCK.lvl=null;lvlRule();   // again, now that the replay is back where it was
   dirtyAll();
   return true;
 }
@@ -1551,9 +1575,11 @@ function openPlan(side,type,price,qty,br,lmt,tif){
   const ent=snap(type==='market'?R.price+side*SET.slip*tk:type==='stoplimit'&&lmt>0?lmt:price),stop=br&&br.sl?br.sl*tk:HITS.stop[D.sym]||20;
   const dist=p=>Math.round((p-ent)*side/tk)*tk,opts=[];
   if(br&&br.tp)opts.push([br.tp*tk,'From your ticket']);
-  for(const p of [...new Set(planLevels())].filter(p=>dist(p)>=stop/2&&dist(p)<=stop*6).sort((a,b)=>dist(a)-dist(b)).slice(0,2))opts.push([dist(p),'Mamba\u2019s level']);
+  const t1=mbView(true).trades.filter(x=>x.dir===side&&x.targets.length).map(x=>x.targets[0]).find(p=>dist(p)>=stop/2&&dist(p)<=stop*6);
+  if(t1!=null)opts.push([dist(t1),'Mamba\u2019s first target']);          // the base hit
+  else for(const p of [...new Set(planLevels())].filter(p=>dist(p)>=stop/2&&dist(p)<=stop*6).sort((a,b)=>dist(a)-dist(b)).slice(0,2))opts.push([dist(p),'Mamba\u2019s level']);
   opts.push([stop*2,'Twice your stop']);
-  let pick=br&&br.tp?0:Math.max(0,opts.findIndex(o=>o[0]>=stop));
+  let pick=br&&br.tp||t1!=null?0:Math.max(0,opts.findIndex(o=>o[0]>=stop));
   $('planT').textContent=(side>0?'Buy ':'Sell ')+qty+' '+D.sym+(type==='market'?' now':' at '+fx(ent));
   $('planOpts').innerHTML=opts.map((o,i)=>`<button data-i="${i}"><b>${fx(ent+side*o[0])}</b><span>+${+o[0].toFixed(2)} pts</span><small>${o[1]}</small></button>`).join('');
   const paint=()=>$$('#planOpts button').forEach((b,i)=>b.classList.toggle('on',i===pick));paint();
@@ -1612,6 +1638,10 @@ function offerHits(){
 function submit(side,type,price,qty,br,lmt,tif,planned){
   const why=blockReason();if(why){toast(why);return false}
   qty=Math.max(1,Math.floor(qty));
+  if(!P.q||Math.sign(P.q)===side||qty>Math.abs(P.q)){      // closing a trade is always allowed
+    const w=planWhy(side,type==='limit'&&(side>0?price<R.price:price>R.price));
+    if(w){toast(w,'warn',4500);if(planOpen())planNudge();else if(PL&&!PL.dir){PLX.stop();planShow('dir')}return false}
+  }
   if(SET.hits){
     qty=Math.min(qty,HITS.qty);
     const h=hitsGate(side,type,price,qty,br,lmt,tif,planned);if(h!=='go')return h==='done';
@@ -1676,7 +1706,7 @@ function cancelAll(){ORD=SET.hits&&P.q?ORD.filter(o=>o.ro):[];dirty.orders=dirty
 function reversePos(){
   if(!P.q){toast('No position to reverse');return}
   if(SET.hits){toast('Base hits: close this one, then plan the next','warn',3500);return}
-  const why=blockReason();if(why){toast(why);return}
+  const why=blockReason()||planWhy(-Math.sign(P.q),false);if(why){toast(why);return}
   ORD=ORD.filter(o=>!o.ro);
   const side=-Math.sign(P.q);
   executeFill({side,qty:Math.abs(P.q)*2,type:'market',br:ticketBr()},R.price+side*SET.slip*I().tick);
@@ -1702,16 +1732,18 @@ const stepsPerSec=()=>parseFloat($('selSpeed').value)*4/60;
 function updatePlayBtn(){$('bPlay').innerHTML=playing?'<svg class="i"><use href="#i-pause"/></svg><span>Pause</span>':'<svg class="i"><use href="#i-play"/></svg><span>Play</span>';$('bPlay').classList.toggle('on',playing)}
 function togglePlay(){
   if(!D)return;
+  if(!playing&&planOpen()){planNudge();return}
   if(!playing&&MB.ask&&!$('mbCard').hidden){pulse('mbCard');toast('Answer the Mamba question first: Enter, Wait or Skip');return}
   if(!playing&&R.bi>=D.bars.length){if(!continueNext(true))showSessEnd();return}   // Play at the close goes on into the evening session
   playing=!playing;updatePlayBtn();
 }
 function nextCandle(){
   if(!D)return;
+  if(planOpen()){planNudge();return}
   if(R.bi>=D.bars.length){showSessEnd();return}
   const cb=R.si>0?R.bi:Math.max(0,R.bi-1),k0=bucketKey(D.bars[cb][0],TF);
   let n=0;
-  do{if(!stepOnce())break}while(!(R.si===0&&R.bi<D.bars.length&&bucketKey(D.bars[R.bi][0],TF)!==k0)&&++n<20000&&ACC.status!=='breached');
+  do{if(!stepOnce())break}while(!(R.si===0&&R.bi<D.bars.length&&bucketKey(D.bars[R.bi][0],TF)!==k0)&&++n<20000&&ACC.status!=='breached'&&!planOpen());
 }
 
 /* ---------- the close, and on into the evening session ----------
@@ -1809,7 +1841,7 @@ new ResizeObserver(resize).observe($('chartWrap'));
 let fitRng=null;                     // the last auto-fitted price range
 function geom(){
   const w=CW-PADR,h=CH-PADB;
-  const right=view.follow?SER.length-1+Math.max(4,Math.round(40/view.barW)):view.x1;
+  const right=view.follow?SER.length-1+Math.max(4,Math.round(40/view.barW),Math.ceil(mbRoom()/view.barW)):view.x1;
   const n=w/view.barW,left=right-n;
   const i0=Math.max(0,Math.floor(left)),i1=Math.min(SER.length-1,Math.ceil(right));
   let hi=-Infinity,lo=Infinity;
@@ -1830,6 +1862,10 @@ function geom(){
   }
   const span=(hi-lo)*1.12*view.yz,mid=(hi+lo)/2;
   fitRng={hi:mid+span/2,lo:mid-span/2};
+  if(D&&isPhone()&&view.follow){                  // an entry near the top stays below the readout, where its name can sit on its line
+    const r=((MB.top||76)+14)/h;
+    if(r<.45)for(const x of mbView().trades)if(x.entry<=hi){const need=(x.entry-r*fitRng.lo)/(1-r);if(need>fitRng.hi)fitRng.hi=need}
+  }
   return{w,h,right,i0,i1,pHi:fitRng.hi,pLo:fitRng.lo};
 }
 /* Stretch the price scale: the auto-fit's zoom, or the dragged range about its middle. */
@@ -1880,6 +1916,7 @@ function draw(){
   }
   // volume, indicators and candles stay inside the plot, however far the prices are zoomed
   cx.save();cx.beginPath();cx.rect(0,0,g.w,g.h);cx.clip();
+  mbZones(g);
   let vmax=0;for(let i=g.i0;i<=g.i1;i++)if(SER[i][5]>vmax)vmax=SER[i][5];
   const bw=Math.max(1,Math.floor(view.barW*0.72));
   if(vmax>0){
@@ -3095,7 +3132,7 @@ document.addEventListener('keydown',e=>{
  * on screen (or that there's no post for it), and lists the days that have one.
  * The stop-and-ask quiz is off until it's switched on there.
  * ==================================================================== */
-let MB={calls:{},notes:{},note:null,posts:[],nights:[],night:null,on:store.get('ppfut.mamba',1),only:store.get('ppfut.mbOnly',1),quiz:store.get('ppfut.mbQuiz',0),day:null,ev:[],k:0,score:store.get('ppfut.mbScore',{right:0,n:0}),pending:[]};
+let MB={calls:{},notes:{},note:null,posts:[],nights:[],night:null,on:store.get('ppfut.mamba',1),only:store.get('ppfut.mbOnly',1),plan:store.get('ppfut.mbPlan',1),quiz:store.get('ppfut.mbQuiz',0),day:null,ev:[],k:0,score:store.get('ppfut.mbScore',{right:0,n:0}),pending:[]};
 const MB_STOP=25;
 const mbDay=(sym,date)=>(sym==='MNQ'||sym==='NQ')?MB.calls[date]||null:null;
 /** His after-hours list is for the night he posted it and no other: the session dated the next day opens at 6 PM that evening. */
@@ -3127,9 +3164,12 @@ function mbSet(){
 function mbState(){
   if(!MB.on||$('bMamba').hidden)return null;
   const set=mbSet(),t=nowT(),h=hm(t);
-  if(set==='am'){const p=mbPiv();return['am',p?'Mamba: new pivot, '+mb12(p.h):'Mamba: morning levels']}
-  if(set==='call')return['am',MB.note.morning?'Mamba: morning levels':'Mamba: callout'];
-  if(set==='pm')return['pm','Mamba: after-hours levels'];
+  // the trade in words, so nobody has to work it out from the lines
+  if(set){
+    const V=mbView(),say=V.trades.slice(0,2).map(x=>`<b class="${x.dir>0?'b':'s'}">${x.dir>0?'buy above':'sell below'} ${+x.entry}</b>`).join(' or ');
+    const p=mbPiv(),who=set==='pm'?'Mamba tonight':p?'Mamba, '+mb12(p.h):'Mamba';
+    return[set==='pm'?'pm':'am',say?who+': '+say:mbView(true).trades.length?who+': nothing on your side right now':set==='pm'?'Mamba: after-hours levels, no set trade':'Mamba: levels, no set trade'];
+  }
   if(h>='16:00'&&h<'18:00')return['','Mamba: trading day over'];
   if(h>='18:00'||h<'09:30')return['',MB.night&&t<MB.nightT?'Mamba: after-hours levels not posted yet':'Mamba: no after-hours levels'];
   return['',MB.day||MB.note&&MB.note.morning?'Mamba: morning levels not posted yet':MB.note?'Mamba: no morning list, a callout comes later':'Mamba: no morning levels'];
@@ -3151,6 +3191,7 @@ function mbOutcome(j0,entry,dir,target,end){
   return{r:'-',j:null};
 }
 function mbSetup(){
+  PL=null;PLTF=null;PLC='';$('plCard').hidden=true;$('plPill').hidden=true;
   MB.day=null;MB.pv=[];MB.ev=[];MB.k=0;MB.pending=[];MB.ask=false;$('mbCard').hidden=true;
   const d=D&&mbDay(D.sym,D.date);MB.note=D&&mbNote(D.sym,D.date);MB.posts=[];
   $('bMamba').hidden=!(D&&(D.sym==='MNQ'||D.sym==='NQ')&&Object.keys(MB.calls).length);
@@ -3237,6 +3278,7 @@ function mbOpen(){
     <h4>${name}</h4>
     ${set==='pm'?pmBox+amBox:amBox+pmBox}
     <label class="mb-opt"><span>Show his lines on the chart</span><span class="tsw"><input type="checkbox" id="mbOn"${MB.on?' checked':''}><i></i></span></label>
+    <label class="mb-opt"><span>Ask for my plan<small>Up or down when levels land, and what now if price runs without you</small></span><span class="tsw"><input type="checkbox" id="mbPlan"${MB.plan?' checked':''}><i></i></span></label>
     <label class="mb-opt"><span>Quiz me at his levels<small>Pauses when price gets there and asks: enter, wait or skip?</small></span><span class="tsw"><input type="checkbox" id="mbQuiz"${MB.quiz?' checked':''}><i></i></span></label>
     <label class="mb-opt"><span>Only trade his levels<small>The replay starts when he posted, and new trades wait until then</small></span><span class="tsw"><input type="checkbox" id="mbOnly"${MB.only?' checked':''}><i></i></span></label>
     <h4>Days with his levels</h4>
@@ -3245,6 +3287,7 @@ function mbOpen(){
     <div class="kd-btns"><button class="pri" id="mbDone">Done</button></div>`;
   $('mbOn').onchange=()=>{MB.on=$('mbOn').checked?1:0;store.set('ppfut.mamba',MB.on);if(!MB.on)mbStop();mbPaintBtn(MB.day||MB.night||MB.note);dirty.chart=true};
   $('mbOnly').onchange=()=>{MB.only=$('mbOnly').checked?1:0;store.set('ppfut.mbOnly',MB.only);lvlRule();dirty.ui=dirty.chart=true};
+  $('mbPlan').onchange=()=>{MB.plan=$('mbPlan').checked?1:0;store.set('ppfut.mbPlan',MB.plan);dirty.ui=dirty.chart=true};
   $('mbQuiz').onchange=()=>{MB.quiz=$('mbQuiz').checked?1:0;store.set('ppfut.mbQuiz',MB.quiz);if(!MB.quiz)mbStop();else if(!MB.on)$('mbOn').click()};
   const go=(date,start)=>{$('mbDlg').close();if(date){BLIND=null;$('selDate').value=date}$('selStart').value=start;reload()};
   $('mbDlg').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>go(b.dataset.d,mbHasAm(D.sym,b.dataset.d)?'09:30':'18:00'));
@@ -3258,6 +3301,7 @@ function mbStop(){$('mbCard').hidden=true;MB.ask=false;MB.pending=[]}
 const mb12=h=>{let [a,b]=h.split(':').map(Number);return (a%12||12)+':'+String(b).padStart(2,'0')+(a<12?' AM':' PM')};
 const mbT=j=>mb12(hm(D.bars[j][0]));
 function mbTick(){
+  {const b=D.bars[R.bi-1];if(b)planCheck(b[2],b[3])}
   if(MB.on)for(const p of MB.posts)if(!p.told&&nowT()>=p.t){p.told=true;dirty.chart=true;
     toast(`Mamba, ${mb12(p.h)}: ${p.setup?p.setup.map(fx).join(' → '):''}${p.list?' and '+p.levels.length+' levels':''}`,'',8000)}
   if(MB.on)for(const p of MB.pv)if(!p.told&&nowT()>=p.t){p.told=true;dirty.chart=true;
@@ -3311,39 +3355,176 @@ function mbCard(t,body,btns,cb){
   c.hidden=false;
   c.querySelectorAll('button').forEach(b=>b.onclick=()=>cb(b.dataset.v));
 }
-function mbDraw(g,tags){
-  const set=MB.on?mbSet():null,n=MB.night,d=MB.day;if(!set)return;
-  let top=0;const TOP=MB.top||76;      // names of lines behind the price readout go under it, on the right
-  if(set==='pm'){
-    for(const p of n.levels){
-      const y=yOf(g,p);if(y<-4||y>g.h+4)continue;const su=n.setup&&n.setup.includes(p),yy=Math.round(y)+.5;
-      cx.strokeStyle=su?'#a78bfa':'#a78bfa80';cx.lineWidth=su?2:1;cx.setLineDash(su?[]:[3,4]);cx.beginPath();cx.moveTo(0,yy);cx.lineTo(g.w,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1;
-      tags.push({price:p,color:'#6047b8'});
-      if(!su)continue;      // the plain ones have their price on the axis; naming all eight is clutter
-      const name=p===n.setup[0]?'After-hours setup':'After-hours target',lx=isPhone()&&yy>g.h-60?66:6;
-      cx.font=FONT();cx.textAlign='left';cx.textBaseline='middle';const tw=cx.measureText(name).width,nx=yy<TOP?g.w-tw-16:lx,ny=yy<TOP?TOP+6+19*top++:yy;
-      cx.fillStyle='#131722e6';cx.fillRect(nx,ny-9,tw+10,18);cx.fillStyle='#b9a4ff';cx.fillText(name,nx+5,ny+.5);
+/* How his levels look: the trade in color, every other level he named in plain white, each with its name.
+ * Buys are aqua and sells are pink, because the candles already use green and red. */
+const MB_COL=d=>d>0?'#4dd0e1':'#ff7eb6',MB_LV='#d1d4dc';
+/** What's on the chart right now: the live trades, and the other prices he listed. */
+function mbView(raw){
+  const set=MB.on&&D?mbSet():null;if(!set)return{trades:[],quiet:[]};const nm=new Map();
+  const mk=(a,t)=>({dir:a[1]>a[0]?1:-1,entry:a[0],targets:a.slice(1),t});
+  let trades=[],all=[],t0=0;
+  if(set==='am'){
+    const d=MB.day,p=mbPiv();t0=MB.postT;all=[...d.over,...d.under];nm.set(d.over[0],'Morning buy');nm.set(d.under[0],'Morning sell');
+    trades=p?[mk(p.setup,p.t)]:[mk(d.over,t0),mk(d.under,t0)];          // a pivot takes over from the morning list
+  }else if(set==='pm'){
+    t0=MB.nightT;all=MB.night.levels||[];if(MB.night.setup)trades=[mk(MB.night.setup,t0)];
+  }else{
+    const P=mbPosts(),S=P.filter(p=>p.setup),last=S.length?S[S.length-1].t:0;t0=P[0].t;
+    for(const p of S)if(p.t!==last)nm.set(p.setup[0],p.setup[1]>p.setup[0]?'Earlier buy':'Earlier sell');
+    trades=S.filter(p=>p.t===last).map(p=>mk(p.setup,p.t));all=P.flatMap(p=>[...p.levels,...(p.setup||[])]);     // the newest callout is the live one
+  }
+  const used=new Set(trades.flatMap(x=>[x.entry,...x.targets]));
+  const V={set,trades,quiet:[...new Set(all)].filter(p=>!used.has(p)).map(p=>({p,n:nm.get(p)||'Level'})),t0};
+  return raw?V:planned(V);
+}
+const mbLbl=(x,i)=>i?(i>1?'PT'+i:'Your target'):(x.dir>0?'▲ Buy':'▼ Sell')+(isPhone()?'':x.dir>0?' above':' below');
+/** Empty space kept right of the newest candle, so the names never sit on it. */
+function mbRoom(){
+  const V=mbView(),N=[...V.trades.flatMap(x=>[x.entry,...x.targets].map((p,i)=>mbLbl(x,i))),...V.quiet.map(q=>q.n)];if(!N.length)return 0;
+  cx.font='600 '+FONT();return Math.max(...N.map(t=>cx.measureText(t).width))+30;
+}
+/** Where the candle he posted in sits: his lines start there, not in the hours before. */
+function mbX(g,t){let a=0,b=SER.length-1;while(a<b){const m=(a+b+1)>>1;if(SER[m][0]<=t)a=m;else b=m-1}return Math.max(0,Math.min(g.w,xOf(g,a)))}
+/** The path from each entry to its first target, shaded behind the candles. The first target is the one being traded. */
+function mbZones(g){
+  for(const x of mbView().trades){
+    const x0=mbX(g,x.t),y0=yOf(g,x.entry),y1=yOf(g,x.targets[0]);
+    cx.fillStyle=MB_COL(x.dir)+'17';cx.fillRect(x0,Math.min(y0,y1),g.w-x0,Math.abs(y1-y0));
+  }
+}
+/* ---------- the plan: which way, and what now ----------
+ * Two questions, asked at the two moments a plan usually falls apart. When levels land: up or down? Orders the
+ * other way stay off until Mamba posts something new. When price reaches the first target without you: wait for a
+ * retest, let it go, or chase? The bigger timeframes sit beside the question; the answer is never given. */
+let PL=null,PLC='',PLTF=null;
+const planKey=V=>V.trades.map(x=>(x.t??x.m)+':'+x.dir+':'+x.entry).join('|');
+const planOpen=()=>!!PLC;
+const plWord=d=>d>0?'buy':'sell',plWay=d=>d>0?'up':'down';
+/** Once there's a plan, only that side is drawn as a trade; the other side stays as plain levels. */
+function planned(V){
+  if(!MB.plan||!PL||!PL.dir||PL.key!==planKey(V))return V;
+  const off=V.trades.filter(x=>x.dir!==PL.dir);
+  return{...V,trades:V.trades.filter(x=>x.dir===PL.dir),quiet:[...V.quiet,...off.flatMap(x=>[{p:x.entry,n:x.dir>0?'Mamba\u2019s buy':'Mamba\u2019s sell'},...x.targets.map(p=>({p,n:'Level'}))])]};
+}
+/** The trade on the plan's side, if Mamba has one there. */
+const planTrade=()=>PL&&PL.dir?mbView(true).trades.find(x=>x.dir===PL.dir):null;
+/** 1 up, -1 down, 0 neither: price against its 20-candle average, and which way that average leans. */
+function plBias(tf){
+  const c=PLX.closes(tf);if(c.length<25)return null;
+  let e=c[0],a=[];for(const x of c){e+=(x-e)*2/21;a.push(e)}
+  const p=c[c.length-1],n=a[a.length-1],o=a[a.length-4];return p>n&&n>o?1:p<n&&n<o?-1:0;
+}
+/** Why an order can't go in, or '' if it fits the plan. A resting limit order is how a retest is played, so it may wait. */
+function planWhy(side,limit){
+  if(!PLX.can())return'';
+  const V=mbView(true);if(!V.trades.length)return'';
+  if(!PL||PL.key!==planKey(V)||!PL.dir)return'Make your plan first: up or down?';
+  if(side!==PL.dir)return'Your plan is '+plWay(PL.dir)+', so '+plWord(side)+'s are off until Mamba posts something new.';
+  const x=planTrade(),k=PL.run&&PL.run.kind;
+  if(!x)return'Mamba has no '+plWord(side)+' right now. You\u2019re sitting this one out.';
+  if(k==='ask')return'Price already ran. Say what you\u2019ll do first.';
+  if(k==='retest'&&!limit)return'You\u2019re waiting for a retest of '+PLX.f(x.entry)+'. A limit order there is fine.';
+  if(k==='gone')return'You let this one go. The next chance is Mamba\u2019s next post.';
+  return'';
+}
+/** Runs as each candle prints (with its high and low) and whenever the page redraws. */
+function planCheck(hi,lo){
+  const V=PLX.can()?mbView(true):null;
+  if(!V||!V.trades.length){if(PLC)planHide();planPill();return}
+  const k=planKey(V);
+  if(!PL||PL.key!==k){
+    if(!PLX.flat()){planPill();return}                                   // never in the middle of a trade
+    const same=PL&&PL.set===V.set?PL:null;
+    if(same&&same.dir&&V.trades.every(x=>x.dir===same.dir)){PL={...same,key:k,run:null,hit:false};PLX.say('New level from Mamba, same direction. Your plan stands.');planPill();PLX.redraw();return}
+    PL={key:k,set:V.set,dir:0,was:same?same.dir:0,run:null,hit:false,chg:same?same.chg:0};
+    PLX.stop();planShow('dir');PLX.redraw();return;
+  }
+  if(PLC||!PL.dir){planPill();return}
+  const x=planTrade();
+  if(x&&x.targets.length){
+    const d=x.dir,room=Math.abs(x.targets[0]-x.entry),r=PL.run&&PL.run.kind;
+    if(hi!=null){
+      if(r==='retest'){if(d>0?lo<=x.entry+room*.25:hi>=x.entry-room*.25){PL.run={kind:'ready'};PLX.stop();PLX.say('This is your retest: price is back near '+PLX.f(x.entry)+'.');PLX.redraw()}}
+      else if((!r||r==='ready')&&(d>0?hi>=x.targets[0]:lo<=x.targets[0]))PL.hit=true;
     }
-    return;
+    if(PL.hit&&PLX.flat()&&!PLX.waiting()){PL.hit=false;PL.run={kind:'ask'};PLX.stop();planShow('run');PLX.redraw();return}
   }
-  // a callout: where it starts and where it's going; a morning list adds its other levels, dotted
-  const calls=()=>{const L=[],used=new Set();
-    for(const p of mbPosts())if(p.setup){const dir=p.setup[1]>p.setup[0]?1:-1;p.setup.forEach((x,i)=>{if(!used.has(x)){used.add(x);L.push([x,i?'Target':dir>0?'Mamba long':'Mamba short',dir,i])}})}
-    for(const p of mbPosts())for(const x of p.levels)if(!used.has(x)){used.add(x);L.push([x,'',0,1])}
-    return L};
-  const pv=set==='am'?mbPiv():null,pd=pv&&pv.setup[1]>pv.setup[0]?1:-1;
-  const L=set==='call'?calls():[...pv?[[pv.setup[0],pd>0?'Pivot long':'Pivot short',pd,0],[pv.setup[1],'Pivot target',pd,1]]:[],...[[d.over[0],'Morning long over',1,0],[d.over[1],'Morning long PT1',1,1],[d.over[2],'Morning long PT2',1,1],[d.under[0],'Morning short under',-1,0],[d.under[1],'Morning short PT1',-1,1],[d.under[2],'Morning short PT2',-1,1]].filter(l=>!pv||!pv.setup.includes(l[0])).map(l=>pv?[...l,1]:l)];
-  // once there's a pivot the morning list steps back: thin and faded, still named
-  for(const [p,name,dir,dash,old] of L){
-    const y=yOf(g,p);if(y<-4||y>g.h+4)continue;const col=(dir>0?'#22ab94':dir<0?'#f7525f':'#a8842a')+(old?'80':''),yy=Math.round(y)+.5;
-    cx.strokeStyle=col;cx.lineWidth=dash||old?1:2;cx.setLineDash(dash?[6,4]:[]);cx.beginPath();cx.moveTo(0,yy);cx.lineTo(g.w,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1;
-    if(!name){tags.push({price:p,color:col});continue}
-    cx.font=FONT();cx.textAlign='left';cx.textBaseline='middle';const tw=cx.measureText(name).width;
-    const lx=isPhone()&&yy>g.h-60?66:6;      // clear of the jump-to-latest button
-    const nx=yy<TOP?g.w-tw-16:lx,ny=yy<TOP?TOP+6+19*top++:yy;
-    cx.fillStyle='#131722e6';cx.fillRect(nx,ny-9,tw+10,18);cx.fillStyle=col;cx.fillText(name,nx+5,ny+.5);      // backed, so candles don't run through the words
-    tags.push({price:p,color:old?(dir>0?'#17635a':'#8a3340'):col});
+  planPill();
+}
+function planPill(){
+  const b=$('plPill'),V=PLX.can()?mbView(true):null;
+  if(!V||!V.trades.length||!PL||PLC){b.hidden=true;return}
+  const x=planTrade(),k=PL.run&&PL.run.kind,ar=PL.dir>0?'\u25b2 ':'\u25bc ';
+  b.textContent=!PL.dir?'Make your plan':k==='ask'?'What now?':k==='retest'?ar+'Waiting for '+PLX.f(x.entry):k==='ready'?ar+'Retest is here':k==='gone'?'Letting this one go':k==='chase'?ar+'Chasing':ar+'Plan: '+plWay(PL.dir)+(x?'':', sitting out')+(PL.chg?' (changed)':'');
+  b.className=!PL.dir||k==='ask'?'q':PL.dir>0?'b':'s';b.style.top=PLX.top()+'px';b.hidden=false;
+}
+function planHide(){PLC='';$('plCard').hidden=true;if(PLTF!=null){PLX.setTf(PLTF);PLTF=null}}
+function planNudge(){const c=$('plCard');c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge')}
+function planShow(kind){
+  const c=$('plCard'),V=mbView(true),f=PLX.f;PLC=kind;$('plPill').hidden=true;
+  const btn=(v,cl,t,s)=>'<button type="button" data-v="'+v+'" class="'+cl+'">'+t+'<small>'+s+'</small></button>';
+  if(kind==='run'){
+    const x=planTrade(),past=(PLX.price()-x.entry)*x.dir;
+    c.innerHTML='<h4>Price already hit your target. What now?</h4><p>'+(x.dir>0?'Buy above ':'Sell below ')+f(x.entry)+' went to '+f(x.targets[0])+'. '+
+      (past>0?'Price is '+PLX.d(past)+' past the entry now.':'Price is already back at the entry.')+'</p><div class="pl-go">'+
+      btn('retest',x.dir>0?'b':'s','Wait for a retest','Back near '+f(x.entry)+' first')+btn('gone','','Let it go','Next post only')+'</div><button type="button" class="pl-no" data-v="chase">Chase it anyway</button>';
+  }else{
+    const T=PLX.tfs.map(([k,n])=>[k,n,plBias(k)]),ok=T.filter(t=>t[2]!=null),s=ok.reduce((a,t)=>a+t[2],0);
+    const side=d=>{const x=V.trades.find(t=>t.dir===d);return x?(d>0?'Buy above ':'Sell below ')+f(x.entry):'No '+plWord(d)+' yet, sit out'};
+    c.innerHTML='<h4>'+(kind==='chg'?'Change your plan?':PL.was?'New level. Still '+plWay(PL.was)+'?':V.set==='pm'?'Which way tonight?':'Which way today?')+'</h4>'+
+      '<p>'+(kind==='chg'?'You said '+plWay(PL.dir)+'. Did the chart change, or just the mood?':PL.was?'Your plan was '+plWay(PL.was)+'. Mamba\u2019s newest is a '+plWord(V.trades[0].dir)+'.':'Tap a timeframe to look at it, then pick one side and stay with it.')+'</p>'+
+      '<div class="pl-tf">'+T.map(([k,n,v])=>'<button type="button" data-tf2="'+k+'">'+n+'<b class="'+(v>0?'b':v<0?'s':'')+'">'+(v==null?'No data':v>0?'\u25b2 Up':v<0?'\u25bc Down':'Mixed')+'</b></button>').join('')+'</div>'+
+      '<p>'+(ok.length<3?'':s===3?'All three point up.':s===-3?'All three point down.':'They don\u2019t all agree, so take extra care.')+'</p><div class="pl-go">'+
+      btn('1','b','\u25b2 Up',side(1))+btn('-1','s','\u25bc Down',side(-1))+'</div><button type="button" class="pl-no" data-v="0">'+(kind==='chg'?'Keep my plan':'Wait and see (no trades yet)')+'</button>';
   }
+  c.hidden=false;
+  c.onclick=e=>{
+    const t=e.target.closest('[data-tf2]');if(t){if(PLTF==null)PLTF=PLX.tf();const k=PLX.tfs.find(q=>String(q[0])===t.dataset.tf2)[0];PLX.setTf(k);c.querySelectorAll('.pl-tf button').forEach(b=>b.classList.toggle('on',b===t));return}
+    const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;planHide();
+    if(kind==='run')PL.run={kind:v};
+    else if(+v&&+v!==PL.dir){if(kind==='chg')PL.chg=(PL.chg||0)+1;PL.dir=+v;PL.run=null;PL.hit=false;PLX.cancel(PL.dir);PLX.say('Your plan: '+plWay(PL.dir)+'. '+(PL.dir>0?'Sells':'Buys')+' are off until Mamba posts something new.')}
+    planPill();PLX.redraw();
+  };
+}
+$('plPill').onclick=()=>{
+  if(!PL)return;if(!PLX.flat())return PLX.say('Finish the open trade first.');
+  PLX.stop();planShow(!PL.dir?'dir':PL.run&&PL.run.kind==='ask'?'run':'chg');
+};
+const PLX={
+  can:()=>!!(MB.plan&&MB.on&&D&&!LOCK.day&&!LOCK.late&&!LOCK.session&&ACC.status!=='breached'&&R.bi<D.bars.length),
+  flat:()=>!P.q,waiting:()=>ORD.some(o=>!o.ro),price:()=>R.price,f:p=>String(+p),d:v=>+v.toFixed(2)+' pts',
+  stop:()=>{playing=false;updatePlayBtn()},redraw:()=>{dirty.chart=dirty.ui=true},say:t=>toast(t,'',5000),
+  tfs:[[1440,'Daily'],[240,'4-hour'],[60,'1-hour']],tf:()=>TF,setTf:k=>setTF(k),
+  closes:tf=>histFor(tf).concat(aggregate(D.bars.slice(0,R.bi),tf)).map(b=>b[4]),top:()=>(MB.top||76)+2,
+  cancel:d=>{if(!P.q&&ORD.some(o=>!o.ro&&o.side!==d)){ORD=ORD.filter(o=>o.ro||o.side===d);dirty.orders=dirty.ladder=true}},
+};
+function mbDraw(g,tags){
+  const V=mbView();if(!V.trades.length&&!V.quiet.length)return;
+  const seen=y=>y>=-4&&y<=g.h+4,ray=(x0,y,col,w,dash)=>{const yy=Math.round(y)+(w%2?.5:0);cx.strokeStyle=col;cx.lineWidth=w;cx.setLineDash(dash||[]);cx.beginPath();cx.moveTo(x0,yy);cx.lineTo(g.w,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1};
+  for(const {p} of V.quiet){const y=yOf(g,p);if(!seen(y))continue;ray(0,y,MB_LV+'2e',1);ray(mbX(g,V.t0),y,MB_LV+'cc',1);tags.push({price:p,color:MB_LV})}
+  // targets first, entries last, so an entry is always on top
+  const L=V.trades.flatMap(x=>[x.entry,...x.targets].map((p,i)=>({x,p,i}))).sort((a,b)=>b.i-a.i);
+  for(const {x,p,i} of L){const y=yOf(g,p);if(!seen(y))continue;const c=MB_COL(x.dir);
+    if(!i)ray(0,y,c+'40',1);
+    if(i>1){ray(mbX(g,x.t),y,MB_LV+'cc',1);tags.push({price:p,color:MB_LV});continue}      // PT2 is there to see, not to trade
+    ray(mbX(g,x.t),y,c,i?1:2);tags.push({price:p,color:c});
+  }
+  // the names, beside the price scale; an entry gets first pick of the space
+  cx.font='600 '+FONT();cx.textAlign='left';cx.textBaseline='middle';
+  const h=coarse()?20:18,TOP=isPhone()?MB.top||76:0,put=[];
+  for(const {x,p,i,n} of [...L.slice().reverse(),...V.quiet.map(q=>({p:q.p,i:9,n:q.n}))]){
+    let y=yOf(g,p);if(!seen(y))continue;
+    if(i&&y<TOP+h/2+2)continue;                    // behind the readout: a name away from its line would mislead
+    y=Math.max(TOP+h/2+2,Math.min(g.h-h/2-2,y));
+    const t=n||mbLbl(x,i),w=Math.ceil(cx.measureText(t).width)+14,c=i>1?MB_LV:MB_COL(x.dir);
+    if(put.some(q=>Math.abs(q-y)<h+1)){if(i)continue;while(put.some(q=>Math.abs(q-y)<h+1))y+=1}      // no room: a target still has its price on the scale
+    put.push(y);
+    const lx=g.w-w-8,ty=Math.round(y-h/2);LBL.push({top:ty,x1:lx,x2:lx+w});
+    cx.beginPath();cx.roundRect(lx,ty,w,h,4);cx.fillStyle=i?'#131722':c;cx.fill();
+    if(i){cx.strokeStyle=c+'80';cx.stroke()}
+    cx.fillStyle=i?c:'#131722';cx.fillText(t,lx+7,ty+h/2+1);
+  }
+  cx.font=FONT();
 }
 $('bMamba').onclick=()=>{if(D)mbOpen()};
 $('mbDlg').addEventListener('click',e=>{if(e.target===$('mbDlg'))$('mbDlg').close()});
@@ -3361,6 +3542,7 @@ function frame(ts){
       if(FLAG.filled&&$('pauseFill').checked){playing=false;updatePlayBtn();break}
     }
   }
+  if(D&&(dirty.chart||dirty.ui))planCheck();
   if(dirty.series){buildSeries();dirty.series=false}
   if(dirty.chart){draw();dirty.chart=false}
   if(dirty.ui){renderUI();dirty.ui=false}

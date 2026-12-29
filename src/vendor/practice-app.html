@@ -619,6 +619,25 @@ h3{color:var(--dim);font-weight:600;letter-spacing:.6px;font-size:11px}
 .tf:hover{background:var(--hov)}
 .tf.on{background:transparent;border-color:transparent;color:var(--acc);font-weight:600}
 .tfm{flex:0 0 auto;min-height:30px;padding:0 11px;border:0;border-right:1px solid var(--line2);border-radius:0;background:transparent;color:var(--dim);font-size:12.5px;font-weight:600;cursor:pointer}
+#plPill{position:absolute;left:12px;z-index:6;border:1px solid #363a45;background:#1e222df2;color:#d1d4dc;border-radius:14px;padding:5px 12px;font:600 12.5px/1.3 inherit;font-family:inherit;cursor:pointer}
+#plPill.b{border-color:#4dd0e1;color:#4dd0e1}#plPill.s{border-color:#ff7eb6;color:#ff7eb6}#plPill.q{background:#f0f3fa;color:#131722}
+#plPill[hidden],#plCard[hidden]{display:none}
+#plCard{position:absolute;left:12px;bottom:34px;z-index:8;width:min(370px,calc(100% - 24px));box-sizing:border-box;background:#1e222d;border:1px solid #434651;border-radius:10px;padding:14px;box-shadow:0 12px 40px #000a;font-size:13px;line-height:1.45;color:#b2b5be}
+#plCard h4{margin:0 0 4px;font-size:16px;font-weight:600;color:#f0f3fa}
+#plCard p{margin:0 0 10px}
+#plCard .pl-tf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}
+#plCard .pl-tf button{display:block;min-width:0;height:auto;line-height:1.35;border:1px solid #363a45;border-radius:6px;background:#131722;color:#9598a1;padding:7px 4px;font-size:12px;font-family:inherit;cursor:pointer;text-align:center}
+#plCard .pl-tf button.on{border-color:#2962ff}
+#plCard .pl-tf b{display:block;font-size:13.5px;font-weight:600;color:#d1d4dc}
+#plCard .pl-tf b.b{color:#4dd0e1}#plCard .pl-tf b.s{color:#ff7eb6}
+#plCard .pl-go{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#plCard .pl-go button{display:block;min-width:0;height:auto;white-space:normal;text-align:center;line-height:1.3;border:1px solid #434651;border-radius:8px;background:#2a2e39;color:#f0f3fa;padding:10px 8px;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;min-height:44px}
+#plCard .pl-go button.b{border-color:#4dd0e1;color:#4dd0e1}#plCard .pl-go button.s{border-color:#ff7eb6;color:#ff7eb6}
+#plCard .pl-go small{display:block;font-size:12px;font-weight:400;color:#b2b5be;margin-top:2px}
+#plCard .pl-no{display:block;margin:8px auto 0;border:0;background:none;color:#9598a1;font-family:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px 10px}
+@keyframes plNudge{30%{transform:translateX(-6px)}60%{transform:translateX(6px)}}
+#plCard.nudge{animation:plNudge .25s 2}
+@media (max-width:900px){#plCard{left:8px;bottom:8px;width:calc(100% - 16px);padding:12px}#plPill{left:8px}}
 .tfm.on{color:#f0b90b}
 .tfm[hidden]{display:none}
 #mbDlg{max-height:calc(100dvh - 24px);overflow:auto}
@@ -790,6 +809,8 @@ th{border-color:var(--line2);color:var(--dim);letter-spacing:.4px}
       <div class="chips-br">
         <button class="fitbtn" id="fit" type="button" title="Back to the newest bars and the automatic price scale">Reset view</button>
       </div>
+      <button id="plPill" type="button" title="Your plan for these levels" hidden></button>
+      <div id="plCard" role="group" aria-label="Your plan" hidden></div>
       <div class="hint" id="hint" role="status" aria-live="polite" hidden></div>
     </div>
 
@@ -1462,9 +1483,9 @@ fetch('sessions/index.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then
  * it was posted. With "Only trade his levels" on, a replay starts at the
  * first post for that ticker and nothing opens before it.
  */
-const MB={on:1,only:1,by:{},ready:false,asked:''};
-try{const v=JSON.parse(localStorage.getItem('mpMamba'));if(v)Object.assign(MB,{on:v.on?1:0,only:v.only?1:0});}catch(e){}
-const mbSave=()=>saveJSON('mpMamba',{on:MB.on,only:MB.only});
+const MB={on:1,only:1,plan:1,by:{},ready:false,asked:''};
+try{const v=JSON.parse(localStorage.getItem('mpMamba'));if(v)Object.assign(MB,{on:v.on?1:0,only:v.only?1:0,plan:v.plan===0?0:1});}catch(e){}
+const mbSave=()=>saveJSON('mpMamba',{on:MB.on,only:MB.only,plan:MB.plan});
 /** A post's clock time as minutes since 9:30; before the open counts as the open. */
 const mbMin=t=>Math.max(1,(+t.slice(0,2))*60+ +t.slice(3)-570);
 const mb12=t=>{const h=+t.slice(0,2);return (h%12||12)+t.slice(2)+(h<12?' AM':' PM');};
@@ -1490,17 +1511,170 @@ function mbState(){
   const all=mbPosts(S.ticker,S.replay.date),now=mbNow(),pv=mbPiv(now);
   if(!all.length)return ['#787b86','Mamba: nothing on '+S.ticker+' this day'];
   if(!now.length)return ['#787b86','Mamba: nothing posted yet'];
-  if(pv.length)return ['#f0b90b','Mamba: pivot, '+mb12(pv[0].time)];
-  return ['#f0b90b',now.some(p=>p.k==='list')?'Mamba: morning levels':'Mamba: a buy, no levels'];
+  // the trade in words, so nobody has to work it out from the lines
+  const T=MB.on?mbView().trades:[],say=T.slice(0,2).map(x=>[x.dir>0?'buy above ':'sell below ',x]);
+  if(say.length)return ['#f0b90b',(pv.length?'Mamba, '+mb12(pv[0].time):'Mamba')+': ',say.map(([t,x])=>[MB_COL(x.dir),t+Number(x.entry)])];
+  if(MB.on&&mbView(true).trades.length)return ['#f0b90b','Mamba: nothing on your side right now'];
+  return ['#f0b90b',pv.length?'Mamba: pivot, '+mb12(pv[0].time):now.some(p=>p.k==='list')?'Mamba: morning levels':'Mamba: a buy, no levels'];
 }
-/** The lines to draw: [price, name, direction, target?, faded?]. */
-function mbLines(){
-  if(!MB.on||!MB.ready||!S.replay)return [];
-  const now=mbNow(),pv=mbPiv(now),l=now.find(p=>p.k==='list'),L=[];
-  pv.forEach(p=>{L.push([p.from,p.dir>0?'Pivot long':'Pivot short',p.dir,0,0]);if(p.to)L.push([p.to,'Pivot target',p.dir,1,0]);});
-  if(l){const old=pv.length?1:0,used=new Set(L.map(x=>x[0]));
-    [[l.over,1,'Long over'],[l.under,-1,'Short under']].forEach(([v,dir,name])=>v.forEach((p,i)=>{if(!used.has(p))L.push([p,i?(dir>0?'Long':'Short')+' PT'+i:name,dir,i?1:0,old]);}));}
-  return L;
+/* How the levels look, the same as on the futures page. The trade in color, every
+ * other level in plain white, each with its name. Buys are aqua and sells are pink, because the candles already use green and red. */
+const MB_COL=d=>d>0?'#4dd0e1':'#ff7eb6',MB_LV='#d1d4dc';
+/** What is on the chart right now: the live trades, and the morning prices a pivot has replaced. */
+function mbView(raw){
+  if(!MB.on||!MB.ready||!S.replay)return {trades:[],quiet:[],m:0};
+  const now=mbNow(),pv=mbPiv(now),l=now.find(p=>p.k==='list');
+  const am=l?[{dir:1,entry:l.over[0],targets:l.over.slice(1),m:l.m},{dir:-1,entry:l.under[0],targets:l.under.slice(1),m:l.m}]:[];
+  const trades=pv.length?pv.map(p=>({dir:p.dir,entry:p.from,targets:p.to?[p.to]:[],m:p.m})):am;
+  const used=new Set(trades.flatMap(x=>[x.entry,...x.targets]));
+  const n=p=>p===l.over[0]?'Morning buy':p===l.under[0]?'Morning sell':'Level';
+  const V={set:'day',trades,quiet:pv.length&&l?[...l.over,...l.under].filter(p=>!used.has(p)).map(p=>({p,n:n(p)})):[],m:l?l.m:trades.length?trades[0].m:0};
+  return raw?V:planned(V);
+}
+const mbLbl=(x,i)=>i?(i>1?'PT'+i:'Your target'):(x.dir>0?'▲ Buy':'▼ Sell')+(G.w<600?'':x.dir>0?' above':' below');
+/** Empty space kept right of the newest candle, so the names never sit on it. */
+function mbRoom(){const V=mbView(),N=[...V.trades.flatMap(x=>[x.entry,...x.targets].map((p,i)=>mbLbl(x,i))),...V.quiet.map(q=>q.n)];if(!N.length)return 0;
+  cx.font=cfont(fs()-1,600);return Math.max(...N.map(t=>cx.measureText(t).width))+26;}
+/** Where the candle it was posted in sits: the lines start there, not in the hours before. */
+function mbX(m){const mi=todayStart()+Math.max(1,m)-1;let i=G.right;while(i>G.left&&G.B[i].s>mi)i--;return Math.max(G.padL,G.x(i));}
+/** The path from each entry to its first target, shaded behind the candles. The first target is the one being traded. */
+function mbZones(){
+  mbView().trades.forEach(x=>{if(!x.targets.length)return;
+    const x0=mbX(x.m),y0=G.y(x.entry),y1=G.y(x.targets[0]);
+    cx.fillStyle=MB_COL(x.dir)+'17';cx.fillRect(x0,Math.min(y0,y1),G.w-G.padR-x0,Math.abs(y1-y0));});
+}
+/* ---------- the plan: which way, and what now ----------
+ * Two questions, asked at the two moments a plan usually falls apart. When levels land: up or down? Orders the
+ * other way stay off until Mamba posts something new. When price reaches the first target without you: wait for a
+ * retest, let it go, or chase? The bigger timeframes sit beside the question; the answer is never given. */
+let PL=null,PLC='',PLTF=null;
+const planKey=V=>V.trades.map(x=>(x.t??x.m)+':'+x.dir+':'+x.entry).join('|');
+const planOpen=()=>!!PLC;
+const plWord=d=>d>0?'buy':'sell',plWay=d=>d>0?'up':'down';
+/** Once there's a plan, only that side is drawn as a trade; the other side stays as plain levels. */
+function planned(V){
+  if(!MB.plan||!PL||!PL.dir||PL.key!==planKey(V))return V;
+  const off=V.trades.filter(x=>x.dir!==PL.dir);
+  return{...V,trades:V.trades.filter(x=>x.dir===PL.dir),quiet:[...V.quiet,...off.flatMap(x=>[{p:x.entry,n:x.dir>0?'Mamba\u2019s buy':'Mamba\u2019s sell'},...x.targets.map(p=>({p,n:'Level'}))])]};
+}
+/** The trade on the plan's side, if Mamba has one there. */
+const planTrade=()=>PL&&PL.dir?mbView(true).trades.find(x=>x.dir===PL.dir):null;
+/** 1 up, -1 down, 0 neither: price against its 20-candle average, and which way that average leans. */
+function plBias(tf){
+  const c=PLX.closes(tf);if(c.length<25)return null;
+  let e=c[0],a=[];for(const x of c){e+=(x-e)*2/21;a.push(e)}
+  const p=c[c.length-1],n=a[a.length-1],o=a[a.length-4];return p>n&&n>o?1:p<n&&n<o?-1:0;
+}
+/** Why an order can't go in, or '' if it fits the plan. A resting limit order is how a retest is played, so it may wait. */
+function planWhy(side,limit){
+  if(!PLX.can())return'';
+  const V=mbView(true);if(!V.trades.length)return'';
+  if(!PL||PL.key!==planKey(V)||!PL.dir)return'Make your plan first: up or down?';
+  if(side!==PL.dir)return'Your plan is '+plWay(PL.dir)+', so '+plWord(side)+'s are off until Mamba posts something new.';
+  const x=planTrade(),k=PL.run&&PL.run.kind;
+  if(!x)return'Mamba has no '+plWord(side)+' right now. You\u2019re sitting this one out.';
+  if(k==='ask')return'Price already ran. Say what you\u2019ll do first.';
+  if(k==='retest'&&!limit)return'You\u2019re waiting for a retest of '+PLX.f(x.entry)+'. A limit order there is fine.';
+  if(k==='gone')return'You let this one go. The next chance is Mamba\u2019s next post.';
+  return'';
+}
+/** Runs as each candle prints (with its high and low) and whenever the page redraws. */
+function planCheck(hi,lo){
+  const V=PLX.can()?mbView(true):null;
+  if(!V||!V.trades.length){if(PLC)planHide();planPill();return}
+  const k=planKey(V);
+  if(!PL||PL.key!==k){
+    if(!PLX.flat()){planPill();return}                                   // never in the middle of a trade
+    const same=PL&&PL.set===V.set?PL:null;
+    if(same&&same.dir&&V.trades.every(x=>x.dir===same.dir)){PL={...same,key:k,run:null,hit:false};PLX.say('New level from Mamba, same direction. Your plan stands.');planPill();PLX.redraw();return}
+    PL={key:k,set:V.set,dir:0,was:same?same.dir:0,run:null,hit:false,chg:same?same.chg:0};
+    PLX.stop();planShow('dir');PLX.redraw();return;
+  }
+  if(PLC||!PL.dir){planPill();return}
+  const x=planTrade();
+  if(x&&x.targets.length){
+    const d=x.dir,room=Math.abs(x.targets[0]-x.entry),r=PL.run&&PL.run.kind;
+    if(hi!=null){
+      if(r==='retest'){if(d>0?lo<=x.entry+room*.25:hi>=x.entry-room*.25){PL.run={kind:'ready'};PLX.stop();PLX.say('This is your retest: price is back near '+PLX.f(x.entry)+'.');PLX.redraw()}}
+      else if((!r||r==='ready')&&(d>0?hi>=x.targets[0]:lo<=x.targets[0]))PL.hit=true;
+    }
+    if(PL.hit&&PLX.flat()&&!PLX.waiting()){PL.hit=false;PL.run={kind:'ask'};PLX.stop();planShow('run');PLX.redraw();return}
+  }
+  planPill();
+}
+function planPill(){
+  const b=$('plPill'),V=PLX.can()?mbView(true):null;
+  if(!V||!V.trades.length||!PL||PLC){b.hidden=true;return}
+  const x=planTrade(),k=PL.run&&PL.run.kind,ar=PL.dir>0?'\u25b2 ':'\u25bc ';
+  b.textContent=!PL.dir?'Make your plan':k==='ask'?'What now?':k==='retest'?ar+'Waiting for '+PLX.f(x.entry):k==='ready'?ar+'Retest is here':k==='gone'?'Letting this one go':k==='chase'?ar+'Chasing':ar+'Plan: '+plWay(PL.dir)+(x?'':', sitting out')+(PL.chg?' (changed)':'');
+  b.className=!PL.dir||k==='ask'?'q':PL.dir>0?'b':'s';b.style.top=PLX.top()+'px';b.hidden=false;
+}
+function planHide(){PLC='';$('plCard').hidden=true;if(PLTF!=null){PLX.setTf(PLTF);PLTF=null}}
+function planNudge(){const c=$('plCard');c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge')}
+function planShow(kind){
+  const c=$('plCard'),V=mbView(true),f=PLX.f;PLC=kind;$('plPill').hidden=true;
+  const btn=(v,cl,t,s)=>'<button type="button" data-v="'+v+'" class="'+cl+'">'+t+'<small>'+s+'</small></button>';
+  if(kind==='run'){
+    const x=planTrade(),past=(PLX.price()-x.entry)*x.dir;
+    c.innerHTML='<h4>Price already hit your target. What now?</h4><p>'+(x.dir>0?'Buy above ':'Sell below ')+f(x.entry)+' went to '+f(x.targets[0])+'. '+
+      (past>0?'Price is '+PLX.d(past)+' past the entry now.':'Price is already back at the entry.')+'</p><div class="pl-go">'+
+      btn('retest',x.dir>0?'b':'s','Wait for a retest','Back near '+f(x.entry)+' first')+btn('gone','','Let it go','Next post only')+'</div><button type="button" class="pl-no" data-v="chase">Chase it anyway</button>';
+  }else{
+    const T=PLX.tfs.map(([k,n])=>[k,n,plBias(k)]),ok=T.filter(t=>t[2]!=null),s=ok.reduce((a,t)=>a+t[2],0);
+    const side=d=>{const x=V.trades.find(t=>t.dir===d);return x?(d>0?'Buy above ':'Sell below ')+f(x.entry):'No '+plWord(d)+' yet, sit out'};
+    c.innerHTML='<h4>'+(kind==='chg'?'Change your plan?':PL.was?'New level. Still '+plWay(PL.was)+'?':V.set==='pm'?'Which way tonight?':'Which way today?')+'</h4>'+
+      '<p>'+(kind==='chg'?'You said '+plWay(PL.dir)+'. Did the chart change, or just the mood?':PL.was?'Your plan was '+plWay(PL.was)+'. Mamba\u2019s newest is a '+plWord(V.trades[0].dir)+'.':'Tap a timeframe to look at it, then pick one side and stay with it.')+'</p>'+
+      '<div class="pl-tf">'+T.map(([k,n,v])=>'<button type="button" data-tf2="'+k+'">'+n+'<b class="'+(v>0?'b':v<0?'s':'')+'">'+(v==null?'No data':v>0?'\u25b2 Up':v<0?'\u25bc Down':'Mixed')+'</b></button>').join('')+'</div>'+
+      '<p>'+(ok.length<3?'':s===3?'All three point up.':s===-3?'All three point down.':'They don\u2019t all agree, so take extra care.')+'</p><div class="pl-go">'+
+      btn('1','b','\u25b2 Up',side(1))+btn('-1','s','\u25bc Down',side(-1))+'</div><button type="button" class="pl-no" data-v="0">'+(kind==='chg'?'Keep my plan':'Wait and see (no trades yet)')+'</button>';
+  }
+  c.hidden=false;
+  c.onclick=e=>{
+    const t=e.target.closest('[data-tf2]');if(t){if(PLTF==null)PLTF=PLX.tf();const k=PLX.tfs.find(q=>String(q[0])===t.dataset.tf2)[0];PLX.setTf(k);c.querySelectorAll('.pl-tf button').forEach(b=>b.classList.toggle('on',b===t));return}
+    const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;planHide();
+    if(kind==='run')PL.run={kind:v};
+    else if(+v&&+v!==PL.dir){if(kind==='chg')PL.chg=(PL.chg||0)+1;PL.dir=+v;PL.run=null;PL.hit=false;PLX.cancel(PL.dir);PLX.say('Your plan: '+plWay(PL.dir)+'. '+(PL.dir>0?'Sells':'Buys')+' are off until Mamba posts something new.')}
+    planPill();PLX.redraw();
+  };
+}
+$('plPill').onclick=()=>{
+  if(!PL)return;if(!PLX.flat())return PLX.say('Finish the open trade first.');
+  PLX.stop();planShow(!PL.dir?'dir':PL.run&&PL.run.kind==='ask'?'run':'chg');
+};
+const PLX={
+  can:()=>!!(S&&S.mins&&MB.plan&&MB.on&&MB.ready&&S.replay&&!S.ended&&S.cursor<MPD&&!(RULES.on&&!S.pos&&dayUse().count>=RULES.maxTrades)),
+  flat:()=>!S.pos,waiting:()=>S.orders.length>0,price:()=>price(),f:p=>String(+p),d:v=>'$'+v.toFixed(2),
+  stop:()=>stopAuto(),redraw:()=>{setTimeout(renderAll,0)},say:t=>hint(t),
+  tfs:[['1D','Daily'],['4H','4-hour'],['1H','1-hour']],tf:()=>S.tf,setTf:k=>{const b=[...document.querySelectorAll('.tf')].find(x=>x.textContent===k);if(b)b.click();},
+  closes:k=>{
+    if(k==='1D'){                                  // the chart holds a month; the direction needs every earlier day on file
+      const src=PACKS[S.ticker]||REPLAY.filter(r=>r.symbol===S.ticker);
+      return src.filter(r=>r.date<S.replay.date).sort((x,y)=>x.date.localeCompare(y.date)).slice(-90).map(r=>barsOf(r).pop()[3]).concat(price());
+    }
+    const a=S.tf,c=S.cache,e=S.ind.ext;S.tf=k;S.cache={};S.ind.ext=0;const out=bars().map(b=>b.c);S.tf=a;S.cache=c;S.ind.ext=e;return out;},
+  top:()=>G.w<600?54:34,cancel:d=>{if(!S.pos)S.orders=S.orders.filter(o=>o.bull===(d>0));},
+};
+function mbDraw(){
+  const V=mbView(),{w,padL,padR,padT,ph}=G,xr=w-padR,seen=y=>y>=padT+2&&y<=padT+ph-2;G.mbTags=[];
+  V.quiet.forEach(({p})=>{const y=G.y(p);if(!seen(y))return;ln(padL,y,xr,y,MB_LV+'2e',1);ln(mbX(V.m),y,xr,y,MB_LV+'cc',1);G.mbTags.push([p,'#131722',MB_LV]);});
+  // targets first, entries last, so an entry is always on top
+  const L=V.trades.flatMap(x=>[x.entry,...x.targets].map((p,i)=>({x,p,i}))).sort((a,b)=>b.i-a.i);
+  L.forEach(({x,p,i})=>{const y=G.y(p);if(!seen(y))return;const c=MB_COL(x.dir);
+    if(!i)ln(padL,y,xr,y,c+'40',1);
+    if(i>1){ln(mbX(x.m),y,xr,y,MB_LV+'cc',1);G.mbTags.push([p,'#131722',MB_LV]);return;}      // PT2 is there to see, not to trade
+    ln(mbX(x.m),y,xr,y,c,i?1:2);G.mbTags.push([p,'#131722',c]);});
+  // the names, beside the price scale; an entry gets first pick of the space
+  const F=fs(),h=F+7,top=padT+(w<600?2*F+14:0),put=[],fib=S.ind.fib?G.RGAP-mbRoom():0;
+  cx.save();cx.font=cfont(F-1,600);cx.textAlign='left';cx.textBaseline='middle';
+  [...L.slice().reverse(),...V.quiet.map(q=>({p:q.p,i:9,n:q.n}))].forEach(({x,p,i,n})=>{let y=G.y(p);if(!seen(y))return;
+    if(i&&y<top+h/2+2)return;                      // behind the readout: a name away from its line would mislead
+    y=Math.max(top+h/2+2,Math.min(padT+ph-h/2-2,y));
+    if(put.some(q=>Math.abs(q-y)<h+1)){if(i)return;while(put.some(q=>Math.abs(q-y)<h+1))y+=1;}
+    put.push(y);const t=n||mbLbl(x,i),tw=Math.ceil(cx.measureText(t).width)+14,lx=xr-tw-6-Math.max(0,fib),ty=Math.round(y-h/2),c=i>1?MB_LV:MB_COL(x.dir);
+    cx.beginPath();cx.roundRect(lx,ty,tw,h,4);cx.fillStyle=i?'#131722':c;cx.fill();
+    if(i){cx.strokeStyle=c+'80';cx.lineWidth=1;cx.stroke();}
+    cx.fillStyle=i?c:'#131722';cx.fillText(t,lx+7,ty+h/2+1);});
+  cx.restore();
 }
 /** Called as each minute prints: says so when a post lands. */
 function mbTick(){
@@ -1551,10 +1725,12 @@ function mbOpen(){
   dlg.innerHTML='<h3>Mamba’s levels</h3><p class="kd-note">SPY levels, pivots and option buys Mamba really posted in Discord. Each shows up at the minute it was posted.</p>'+
     '<h4>'+S.ticker+(S.blind||!date?', this day':', '+dayName(date))+'</h4><div class="mb-now">'+box+'</div>'+
     '<label class="mb-opt"><span>Show the lines on the chart</span><input type="checkbox" id="mbOn"'+(MB.on?' checked':'')+'></label>'+
+    '<label class="mb-opt"><span>Ask for my plan<small>Up or down when levels land, and what now if price runs without you</small></span><input type="checkbox" id="mbPlan"'+(MB.plan?' checked':'')+'></label>'+
     '<label class="mb-opt"><span>Only trade his levels<small>The replay starts at the first post, and new trades wait until then</small></span><input type="checkbox" id="mbOnly"'+(MB.only?' checked':'')+'></label>'+
     (days.length?'<h4>'+S.ticker+' days with levels ('+days.length+')</h4><select id="mbDay" aria-label="Days with levels"><option value="">Choose a day</option>'+days.map(d=>'<option value="'+d+'"'+(!S.blind&&d===date?' selected':'')+'>'+dayName(d)+'</option>').join('')+'</select>':'')+
     '<div class="kd-btns"><button type="button" class="pri" id="mbDone">Done</button></div>';
   $('mbOn').onchange=e=>{MB.on=e.target.checked?1:0;mbSave();renderAll();};
+  $('mbPlan').onchange=e=>{MB.plan=e.target.checked?1:0;mbSave();renderAll();};
   $('mbOnly').onchange=e=>{MB.only=e.target.checked?1:0;mbSave();renderAll();};
   if($('mbDay'))$('mbDay').onchange=e=>{const d=e.target.value;if(d){dlg.close();if(!startSession(S.ticker,{symbol:S.ticker,date:d,lib:!!LIB}))renderSessRow();}};
   $('mbDone').onclick=()=>dlg.close();
@@ -1688,6 +1864,7 @@ function init(ticker,regime,vm,seed,replayPick){
     view:{right:null,blank:0,count:window.innerWidth<600?32:54},yMan:null,
     hover:null,cache:{}};
   if(keep)Object.assign(S,keep);
+  PL=null;PLTF=null;PLC='';$('plCard').hidden=true;
   S.or=null;S.fib=null;
   renderBadges();
   renderSessRow();
@@ -1721,7 +1898,7 @@ function log(t,c){S.log.push({t,c});if(S.tab==='tape')pane();}
 function snapshot(){
   S.hist.push(JSON.stringify({
     cursor:S.cursor,pos:S.pos,trades:S.trades,orders:S.orders,
-    brk:S.brk,brkMin:S.brkMin,logN:S.log.length,pj:S.pendingJournal.length,pl:S.pendingLedger.length,peak:S.peakNet}));
+    brk:S.brk,brkMin:S.brkMin,logN:S.log.length,pj:S.pendingJournal.length,pl:S.pendingLedger.length,peak:S.peakNet,plan:PL}));
   if(S.hist.length>420)S.hist.shift();
 }
 function stepBack(){
@@ -1731,7 +1908,7 @@ function stepBack(){
   const h=JSON.parse(raw);
   S.cursor=h.cursor;S.pos=h.pos;S.trades=h.trades;S.orders=h.orders;
   S.brk=h.brk;S.brkMin=h.brkMin;
-  S.log.length=h.logN;S.pendingJournal.length=h.pj;S.pendingLedger.length=h.pl||0;S.peakNet=h.peak||0;
+  S.log.length=h.logN;S.pendingJournal.length=h.pj;S.pendingLedger.length=h.pl||0;S.peakNet=h.peak||0;planHide();PL=h.plan||null;if(PL&&PL.run&&PL.run.kind==='ask'){PL.run=null;PL.hit=true;}
   setRange();   // gone again if the rewind crossed back over 9:45
   S.rewinds++;   // a fact about the session, not part of the state being unwound
   S.cache={};S.afibK=null;
@@ -1864,7 +2041,8 @@ function stepMinutes(n){
     }
     fillOrders(b,S.cursor);
     if(S.pos)manage(b,S.cursor);
-    mbTick();
+    mbTick();planCheck(b.h,b.l);
+    if(planOpen()&&k<n-1)break;                 // a question stops the clock on the minute it is asked
   }
   S.cache={};
   if(S.cursor>=MPD)settleExpiry();
@@ -2206,8 +2384,8 @@ function scale(){
   const todayVis=vis.some(b=>b.day===HISTN),daySpan=new Set(vis.map(b=>b.day)).size;
   if(S.ind.or&&S.or&&todayVis&&daySpan<=2){naLo=Math.min(naLo,S.or.lo);naHi=Math.max(naHi,S.or.hi);}
   if(S.pos)[S.pos.stopU,S.pos.targetU].forEach(v=>{if(v!=null){naLo=Math.min(naLo,v);naHi=Math.max(naHi,v);}});
-  if(todayVis&&daySpan<=2){const r=naHi-naLo||1,a=mbLines(),pick=a.filter(l=>!l[4]&&(!l[3]||l[1]==='Pivot target'));
-    pick.forEach(l=>{if(l[0]>naHi&&l[0]<naHi+r*.6)naHi=l[0];if(l[0]<naLo&&l[0]>naLo-r*.6)naLo=l[0];});}
+  if(todayVis&&daySpan<=2){const r=naHi-naLo||1,T=mbView().trades,hi0=naHi,lo0=naLo;
+    T.flatMap(x=>x.targets.length===1?[x.entry,x.targets[0]]:[x.entry]).forEach(v=>{if(v>naHi&&v<hi0+r*.6)naHi=v;if(v<naLo&&v>lo0-r*.6)naLo=v;});}
   const naPad=(naHi-naLo)*.07||1;naLo-=naPad;naHi+=naPad;
   // A manual stretch (drag or pinch on the price axis) is honoured only while
   // it still roughly covers what has scrolled into view. Panning or zooming
@@ -2229,7 +2407,7 @@ function scale(){
   // is to clear the auto-fib labels, which are right-aligned to the axis; with
   // those off, the candles get the room instead.
   cx.font=cfont(F-1,600);
-  const RGAP=S.ind.fib?Math.ceil(cx.measureText('161.8%').width)+18:16;
+  const RGAP=S.ind.fib?Math.ceil(cx.measureText('161.8%').width)+18+mbRoom():Math.max(16,todayVis&&daySpan<=2?mbRoom():0);
   const cw=(G.w-padL-padR-RGAP)/count;
   cv.parentElement.style.setProperty('--xaxish',padB+'px');
   G={...G,padL,padR,padT,padB,volH,rsiH,ph,lo,hi,cw,left,right,R,count,B,RGAP,
@@ -2364,11 +2542,8 @@ function draw(){
       const y=G.y(v);if(y<padT+4||y>padT+ph-4)return;
       ln(padL,y,w-padR,y,c,1,[2,4]);ltag(k+' '+v.toFixed(2),y-1,c);});
   }
-  // Mamba's lines. Once there is a pivot, the morning list steps back.
-  if(todayVis&&zoomedIn)mbLines().forEach(([v,name,dir,tgt,old])=>{
-    const y=G.y(v);if(y<padT+4||y>padT+ph-4)return;
-    const c=(dir>0?'#22ab94':'#f7525f')+(old?'80':'');
-    ln(padL,y,w-padR,y,c,tgt||old?1:2,tgt?[6,4]:[]);ltag(name+' '+v.toFixed(2),y-1,c);});
+  G.mbTags=[];
+  if(todayVis&&zoomedIn)mbZones();      // Mamba's trades: shaded here, their lines go over the candles
   // Standard floor-trader pivots: PP, R1-R3 and S1-S3 from yesterday's high,
   // low and close, held fixed for the whole session (unlike the levels above,
   // this only needs a prior day to exist at all).
@@ -2523,15 +2698,17 @@ function draw(){
     const X=G.x(bi),Y=G.y(p);cx.beginPath();cx.arc(X,Y,4,0,6.284);
     if(fill){cx.fillStyle=col;cx.fill();}else{cx.strokeStyle=col;cx.lineWidth=1.4;cx.stroke();}}
 
-  // where Mamba bought: a gold triangle under (calls) or over (puts) the candle
+  if(todayVis&&zoomedIn)mbDraw();
+  // where Mamba bought: an arrow under (calls) or over (puts) the candle, in the same buy and sell colours
   const stack={};   // two contracts bought in one candle: their names sit one above the other
   if(MB.on&&MB.ready&&zoomedIn)mbNow().filter(p=>p.k==='play').forEach(p=>{
     const mi=Math.min(todayStart()+p.m-1,revealed()-1);let bi=right;while(bi>=left&&B[bi].s>mi)bi--;   // the candle it happened in
     if(bi<left||mi>B[right].e)return;
     const b=B[bi],up=p.type==='call',X=G.x(bi),Y=up?G.y(b.l)+7:G.y(b.h)-7,d=up?1:-1;
-    cx.save();cx.fillStyle='#f0b90b';cx.beginPath();cx.moveTo(X,Y);cx.lineTo(X-5,Y+8*d);cx.lineTo(X+5,Y+8*d);cx.closePath();cx.fill();
-    if(!p.add){cx.font=cfont(F-1,600);cx.textAlign='center';cx.textBaseline='middle';const t=Number(p.strike)+(up?'c ':'p ')+p.price.toFixed(2),tw=cx.measureText(t).width;
-      const tx=Math.max(padL+tw/2+4,Math.min(w-padR-tw/2-4,X)),ty=Y+(18+16*(stack[bi]=(stack[bi]||0)+1)-16)*d;cx.fillStyle='rgba(19,23,34,.85)';cx.fillRect(tx-tw/2-3,ty-8,tw+6,16);cx.fillStyle='#f0b90b';cx.fillText(t,tx,ty);}
+    cx.save();const c=MB_COL(up?1:-1);cx.globalAlpha=p.add?.6:1;cx.fillStyle=c;cx.beginPath();cx.moveTo(X,Y);cx.lineTo(X-5,Y+8*d);cx.lineTo(X+5,Y+8*d);cx.closePath();cx.fill();
+    if(!p.add){cx.font=cfont(F-1,600);cx.textAlign='center';cx.textBaseline='middle';const t=(w<600?'':'Mamba bought ')+Number(p.strike)+(up?' call':' put')+(w<600?'':' at '+p.price.toFixed(2)),tw=cx.measureText(t).width;
+      const tx=Math.max(padL+tw/2+4,Math.min(w-padR-tw/2-4,X)),ty=Y+(18+16*(stack[bi]=(stack[bi]||0)+1)-16)*d;
+      if(ty>padT+10+(w<600?2*F+12:0)){cx.fillStyle='rgba(19,23,34,.85)';cx.fillRect(tx-tw/2-3,ty-8,tw+6,16);cx.fillStyle=c;cx.fillText(t,tx,ty);}}      // no name on top of the readout; the arrow still shows
     cx.restore();});
   S.draw.forEach((d,k)=>shape(d,0,k));if(S.pend)shape(S.pend,1,-1);
   flushLtags();
@@ -2552,6 +2729,7 @@ function draw(){
     ln(mx,padT,mx,padT+ph,'rgba(223,230,239,.24)',1,[3,3]);
     ln(padL,my,w-padR,my,'rgba(223,230,239,.24)',1,[3,3]);
     tag(G.yp(my).toFixed(2),w-padR+1,my,'#ffffff','#2962ff');}
+  (G.mbTags||[]).forEach(([p,ink,bg])=>tag(p.toFixed(2),w-padR+1,G.y(p),ink,bg));
   const last=B[B.length-1];
   if(last&&B.length-1<=right){const y=G.y(last.c);
     if(y>padT&&y<padT+ph)tag(last.c.toFixed(2),w-padR+1,y,'#ffffff',last.c>=last.o?'#089981':'#f23645');}
@@ -2571,8 +2749,9 @@ function draw(){
         .forEach(([k,v])=>{put(k+' ','#787b86');put(v+'  ',vc);});
       cx.restore();}
   }
-  {const m=mbState();if(m){cx.save();cx.font=cfont(F-1,600);cx.textBaseline='top';const X=padL+6,Y=padT+6+(w<600?F+6:0),tw=cx.measureText(m[1]).width;
-    cx.fillStyle='rgba(19,23,34,.85)';cx.fillRect(X-3,Y-3,tw+6,F+5);cx.fillStyle=m[0];cx.fillText(m[1],X,Y);cx.restore();}
+  {const m=mbState();if(m){cx.save();cx.font=cfont(F-1,600);cx.textBaseline='top';const X=padL+6,Y=padT+6+(w<600?F+6:0),parts=[[m[0],m[1]]];(m[2]||[]).forEach((q,i)=>{if(i)parts.push(['#787b86',' or ']);parts.push(q);});
+    let x=X;const tw=cx.measureText(parts.map(q=>q[1]).join('')).width;
+    cx.fillStyle='rgba(19,23,34,.85)';cx.fillRect(X-3,Y-3,tw+6,F+5);parts.forEach(([c,t])=>{cx.fillStyle=c;cx.fillText(t,x,Y);x+=cx.measureText(t).width;});cx.restore();}
    const b=$('bMamba');if(b){b.hidden=!MB.ready;b.classList.toggle('on',!!(MB.on&&m&&m[0]!=='#787b86'));}}
   $('fit').classList.toggle('show',!!S.yMan||S.view.right!=null||S.view.blank>0);
 }
@@ -2793,7 +2972,7 @@ function seg(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy;
   return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));}
 
 /* ================= UI ================= */
-function renderAll(){draw();headline();pane();btns();}
+function renderAll(){planCheck();draw();headline();pane();btns();}
 /**
  * What you hold and how it is doing, in the header, so it stays in view while
  * you watch the chart instead of sitting in the ticket below it on a phone.
@@ -2915,6 +3094,7 @@ function holdBlock(bull){
   if(S.ended)return {s:'Day ended',l:'You ended this day. Load a new one to keep going.'};
   const p=S.pos;
   if(!p&&mbOff())return {s:'No Mamba levels yet',l:'“Only trade his levels” is on, and Mamba has posted nothing on '+S.ticker+(mbPosts(S.ticker,S.replay.date).length?' yet. It opens when the first post lands.':' this day. Pick another day, or switch it off under Mamba.')};
+  if(!p){const w=planWhy(bull?1:-1,S.oType==='limit');if(w)return {s:!PL||!PL.dir?'Make your plan first':PL.dir!==(bull?1:-1)?'Your plan is '+plWay(PL.dir):PL.run&&PL.run.kind==='retest'?'Waiting for a retest':PL.run&&PL.run.kind==='ask'?'What now?':'Sitting out',l:w};}
   if(!p)return null;
   if(S.mode==='options'){
     const type=bull?'call':'put';
@@ -4354,6 +4534,7 @@ $('rail').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;setTab(b.dataset.p);});
 function stepBar(){
   if(S.cursor>=MPD)return;
+  if(planOpen()){stopAuto();return planNudge();}
   snapshot();
   const t=tfMin();stepMinutes(Math.max(1,t==='D'?MPD-S.cursor:t));
   if(S.view.right!=null&&S.view.right>=bars().length-2)S.view.right=null;
