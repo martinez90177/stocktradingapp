@@ -1,7 +1,8 @@
 /**
  * Mind: Alex's own training page for the part of trading that isn't the chart.
  *
- *   - Scoreboard: counts exits made by the plan vs exits made on a feeling. P&L is not on it.
+ *   - Trade log: why you got in, then why you got out, kept together as one trade. Each side is
+ *     marked planned or on a feeling, and that is the score. P&L is not on it.
  *   - Before you click: pay for the trade up front (risk as a share of the week's tuition),
  *     then a full-screen calm mode with the only three allowed exits, a countdown to the
  *     next 5-minute close, a breathing pace, and an "I want out" button that makes you
@@ -151,22 +152,42 @@ ${siteNav("mind", { prep: reportHref })}
 <main class="wrap">
   <header class="top">
     <h1>Mind</h1>
-    <p>Your score here is how often you exit the way you planned. Profit and loss don't count on this page.</p>
+    <p>Write down why you got in and why you got out. Your score is how often both were planned. Profit and loss don't count here.</p>
   </header>
 
-  <section class="card" aria-labelledby="hScore">
-    <h2 id="hScore">Plan exits</h2>
-    <div class="scoreline">
-      <div class="big"><b id="rate">&ndash;</b><span>of your last 20 trades exited by the plan</span></div>
-      <div class="big"><b id="streak">0</b><span>plan exits in a row</span></div>
-    </div>
-    <div class="dots" id="dots" aria-label="Last 20 exits, oldest first"></div>
-    <p class="hint">Goal: 10 in a row. A stopped-out loss that followed the plan is a win here. A profitable trade you bailed out of early is a miss.</p>
-    <div class="row2 log">
-      <button type="button" class="okbtn" id="logPlan">Log: I exited by plan</button>
-      <button type="button" class="badbtn" id="logFeel">Log: I exited on a feeling</button>
-    </div>
+  <section class="card" aria-labelledby="hLog">
+    <h2 id="hLog">Trade log</h2>
+    <form id="inForm" autocomplete="off">
+      <h3 class="step"><i>1</i>Getting in</h3>
+      <div class="seg side2" id="inSide" role="group" aria-label="Long or short"><button type="button" data-v="long" aria-pressed="false">Long</button><button type="button" data-v="short" aria-pressed="false">Short</button></div>
+      <label class="field">I got in because
+        <input id="inWhy" type="text" maxlength="300" placeholder="e.g. break of 27,938 and a close above it"></label>
+      <div class="chips" data-for="inWhy"><button type="button">Break of level</button><button type="button">Retest held</button><button type="button">Bounce off level</button><button type="button">Mamba's level</button><button type="button">Chased it</button></div>
+      <div class="row2 log">
+        <button type="button" class="okbtn" id="inPlan">Planned entry</button>
+        <button type="button" class="badbtn" id="inFeel">Entered on a feeling</button>
+      </div>
+    </form>
+    <form id="outForm" autocomplete="off" hidden>
+      <div class="openT"><span class="tag" id="openHow"></span><b id="openHead"></b><p id="openWhy"></p></div>
+      <h3 class="step"><i>2</i>Getting out</h3>
+      <label class="field">I got out because
+        <input id="outWhy" type="text" maxlength="300" placeholder="e.g. target hit at 28,000"></label>
+      <div class="chips" data-for="outWhy"><button type="button">Target hit</button><button type="button">Stop hit</button><button type="button">5-min close past my line</button><button type="button">Got nervous</button><button type="button">Took profit early</button></div>
+      <div class="row2 log">
+        <button type="button" class="okbtn" id="outPlan">Exited by plan</button>
+        <button type="button" class="badbtn" id="outFeel">Exited on a feeling</button>
+      </div>
+      <button type="button" class="ghost wide" id="holdIt">Still in it? Open calm mode</button>
+    </form>
+    <p class="msg" id="logMsg" role="status" hidden></p>
     <button type="button" class="link" id="undo" hidden>Undo last</button>
+    <div class="scoreline">
+      <div class="big"><b id="rateIn">&ndash;</b><span>planned entries, last 20</span></div>
+      <div class="big"><b id="rate">&ndash;</b><span>planned exits, last 20</span></div>
+    </div>
+    <p class="hint"><b id="streak">0</b> planned exits in a row. Goal: 10. A loss that followed the plan counts as a win here. A winner you bailed out of early is a miss.</p>
+    <div id="hist"></div>
   </section>
 
   <section class="card" aria-labelledby="hPay">
@@ -219,6 +240,7 @@ ${siteNav("mind", { prep: reportHref })}
   <div class="calmin">
     <p class="paid" id="calmH">Paid.</p>
     <p class="paidsub" id="calmSub"></p>
+    <p class="calmin2" id="calmIn" hidden></p>
     <div class="breath" id="breath"><span id="breathTxt">breathe in</span></div>
     <div class="cd"><span>Next 5-minute close</span><b id="cd">-:--</b></div>
     <ol class="exits">
@@ -229,6 +251,9 @@ ${siteNav("mind", { prep: reportHref })}
     <p class="redok">Red in the middle of a candle is not one of these. It's the price of the ticket you already paid.</p>
     <div class="urge" id="urge" hidden></div>
     <button type="button" class="ghost wide" id="wantOut">I want out</button>
+    <label class="field calmwhy">I got out because
+      <input id="calmWhy" type="text" maxlength="300" placeholder="a few words, or tap one" autocomplete="off"></label>
+    <div class="chips" data-for="calmWhy"><button type="button">Target hit</button><button type="button">Stop hit</button><button type="button">5-min close past my line</button><button type="button">Got nervous</button></div>
     <div class="row2">
       <button type="button" class="okbtn" id="calmPlan">Done: exited by plan</button>
       <button type="button" class="badbtn" id="calmFeel">Done: exited on a feeling</button>
@@ -282,9 +307,30 @@ button.link{background:none;border:0;color:var(--dim2);min-height:36px;padding:4
 .big{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:4px}
 .big b{font-size:30px;line-height:1;color:var(--hi)}
 .big span{font-size:12px;color:var(--dim2)}
-.dots{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px;min-height:14px}
-.dots i{width:14px;height:14px;border-radius:50%;background:var(--line2)}
-.dots i.ok{background:var(--up)}.dots i.bad{background:var(--down)}
+[hidden]{display:none!important}
+.step{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:15px;color:var(--hi);font-weight:600}
+.step i{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font:600 13px/22px var(--sans);text-align:center}
+.seg.side2 button[aria-pressed=true][data-v=long]{background:rgba(34,171,148,.28);color:#4fd1b8}
+.seg.side2 button[aria-pressed=true][data-v=short]{background:rgba(247,82,95,.26);color:#ff8a93}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button{min-height:40px;padding:6px 12px;border-radius:20px;background:transparent;border:1px solid var(--line2);color:var(--dim);font-weight:500;font-size:14px}
+.openT{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:16px}
+.openT b{color:var(--hi)}.openT p{margin:4px 0 0;overflow-wrap:anywhere}
+.tag{float:right;font-size:12px;padding:2px 8px;border-radius:10px;background:rgba(34,171,148,.16);color:#4fd1b8}
+.tag.bad{background:rgba(247,82,95,.14);color:#ff8a93}
+#outForm .ghost{margin-top:10px}
+.card .scoreline{margin-top:16px}
+.hint b{color:var(--hi)}
+#hist h3{margin:18px 0 0;font-size:14px;color:var(--hi);font-weight:600}
+.tr{padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tr .when{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--dim)}
+.tr .when button{min-height:36px;padding:0 4px;background:none;border:0;color:var(--dim2);font-weight:400;font-size:13px}
+.tr .io{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:start;margin-top:4px}
+.tr .io>span:first-child{color:var(--dim2)}
+.tr .io p{margin:0;overflow-wrap:anywhere;color:var(--text)}
+.histbtns{display:flex;gap:18px}
+.calmwhy{margin-top:0}
+.calmin2{margin:0;padding:12px 14px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--hi);font-size:15px;overflow-wrap:anywhere}
 .drillhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:8px}
 .side{font-weight:700;padding:3px 10px;border-radius:999px;background:var(--line);color:var(--hi);font-size:13px}
 .side.long{background:rgba(34,171,148,.18);color:#4fd1b8}.side.short{background:rgba(247,82,95,.16);color:#ff8a93}
@@ -339,22 +385,76 @@ const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==
 const pct=x=>Math.round(x*100)+'%';
 const money=x=>'$'+(Math.round(x*100)/100).toLocaleString();
 
-/* ---------- scoreboard ---------- */
-function drawScore(){
-  const log=store.get('mind.log',[]);
-  const last=log.slice(-20);
-  const ok=last.filter(x=>x.how==='plan').length;
-  $('rate').textContent=last.length?pct(ok/last.length):'–';
+/* ---------- trade log ----------
+   mind.log: finished trades, {t,how,why,in:{t,how,why,side}}. Exits logged before entries existed have only t and how.
+   mind.open: the entry you haven't logged an exit for yet. */
+const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const WHEN=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const sideName=x=>x==='long'?'Long':x==='short'?'Short':'Trade';
+const tagOf=how=>'<span class="tag'+(how==='plan'?'':' bad')+'">'+(how==='plan'?'planned':'feeling')+'</span>';
+let side='',showAll=false,thenCalm=false;      // thenCalm: the pay card sent you here for the reason first
+function drawLog(){
+  const log=store.get('mind.log',[]),open=store.get('mind.open',null);
+  $('inForm').hidden=!!open;$('outForm').hidden=!open;
+  if(open){
+    $('openHead').textContent=sideName(open.side)+', in since '+WHEN.format(open.t);
+    $('openWhy').textContent=open.why;
+    $('openHow').textContent=open.how==='plan'?'planned':'feeling';$('openHow').classList.toggle('bad',open.how!=='plan');
+  }
+  for(const b of $('inSide').children)b.setAttribute('aria-pressed',String(b.dataset.v===side));
+  const ins=log.filter(x=>x.in).map(x=>x.in).concat(open?[open]:[]).slice(-20),outs=log.slice(-20);
+  const rate=a=>a.length?pct(a.filter(x=>x.how==='plan').length/a.length):'–';
+  $('rateIn').textContent=rate(ins);$('rate').textContent=rate(outs);
   let s=0;for(let i=log.length-1;i>=0&&log[i].how==='plan';i--)s++;
   $('streak').textContent=s;
-  $('dots').innerHTML=last.map(x=>'<i class="'+(x.how==='plan'?'ok':'bad')+'"></i>').join('');
-  $('undo').hidden=!log.length;
+  $('undo').hidden=!(log.length||open);
+  const rows=log.map((x,i)=>[x,i]).reverse(),shown=showAll?rows:rows.slice(0,5);
+  $('hist').innerHTML=rows.length?'<h3>Past trades</h3>'+shown.map(([x,i])=>'<div class="tr"><div class="when"><span>'+(x.in&&x.in.side?sideName(x.in.side)+' · ':'')+esc(WHEN.format(x.in?x.in.t:x.t))+'</span><button type="button" data-del="'+i+'">Delete</button></div>'
+    +(x.in?'<div class="io"><span>In</span><p>'+esc(x.in.why)+'</p>'+tagOf(x.in.how)+'</div>':'')
+    +'<div class="io"><span>Out</span><p>'+(x.why?esc(x.why):'<span class="dim">no reason written</span>')+'</p>'+tagOf(x.how)+'</div></div>').join('')
+    +'<div class="histbtns">'+(rows.length>5?'<button type="button" class="link" id="histAll">'+(showAll?'Show fewer':'Show all '+rows.length)+'</button>':'')+'<button type="button" class="link" id="histCopy">Copy all as text</button></div><p class="hint">Saved in this browser only, so your phone and computer each keep their own log.</p>':'';
 }
-function logExit(how){const log=store.get('mind.log',[]);log.push({t:Date.now(),how});store.set('mind.log',log);drawScore()}
-$('logPlan').onclick=()=>logExit('plan');
-$('logFeel').onclick=()=>logExit('feeling');
-$('undo').onclick=()=>{const log=store.get('mind.log',[]);log.pop();store.set('mind.log',log);drawScore()};
-drawScore();
+function say(m){$('logMsg').textContent=m||'';$('logMsg').hidden=!m}
+function logIn(how){
+  const why=$('inWhy').value.trim();
+  if(!side){say('Tap Long or Short first.');return}
+  if(!why){say('Write why you got in, or tap one of the reasons.');$('inWhy').focus();return}
+  store.set('mind.open',{t:Date.now(),how,why,side});$('inWhy').value='';side='';say('');drawLog();if(thenCalm){thenCalm=false;openCalm()}
+}
+function logExit(how,why){
+  const log=store.get('mind.log',[]),open=store.get('mind.open',null),x={t:Date.now(),how};
+  if(why)x.why=why;if(open)x.in=open;
+  log.push(x);store.set('mind.log',log);store.set('mind.open',null);$('outWhy').value='';say('');drawLog();
+}
+function logOut(how){
+  const why=$('outWhy').value.trim();
+  if(!why){say('Write why you got out, or tap one of the reasons.');$('outWhy').focus();return}
+  logExit(how,why);
+}
+$('inSide').onclick=e=>{const b=e.target.closest('button');if(!b)return;side=b.dataset.v;say('');drawLog()};
+$('inPlan').onclick=()=>logIn('plan');$('inFeel').onclick=()=>logIn('feeling');
+$('outPlan').onclick=()=>logOut('plan');$('outFeel').onclick=()=>logOut('feeling');
+$('holdIt').onclick=()=>openCalm();
+for(const id of ['inForm','outForm'])$(id).onsubmit=e=>e.preventDefault();      // Enter must not reload the page
+for(const c of document.querySelectorAll('.chips'))c.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=$(c.dataset.for),v=i.value.trim(),w=b.textContent;
+  if(!v)i.value=w;else if(!v.toLowerCase().includes(w.toLowerCase()))i.value=v+', '+(w.startsWith('Mamba')?w:w.charAt(0).toLowerCase()+w.slice(1));say('')};
+// takes back one step: an entry, or an exit (which puts its trade back to open)
+$('undo').onclick=()=>{
+  const open=store.get('mind.open',null);
+  if(open){store.set('mind.open',null);side=open.side;$('inWhy').value=open.why}
+  else{const log=store.get('mind.log',[]),x=log.pop();store.set('mind.log',log);if(x&&x.in){store.set('mind.open',x.in);$('outWhy').value=x.why||''}}
+  say('');drawLog();
+};
+$('hist').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='histAll'){showAll=!showAll;drawLog();return}
+  const log=store.get('mind.log',[]);
+  if(b.id==='histCopy'){
+    const text=log.map(x=>[(x.in&&x.in.side?sideName(x.in.side)+', ':'')+WHEN.format(x.in?x.in.t:x.t),x.in?'In ('+(x.in.how==='plan'?'planned':'feeling')+'): '+x.in.why:'','Out ('+(x.how==='plan'?'planned':'feeling')+'): '+(x.why||'no reason written')].filter(Boolean).join('\n')).join('\n\n');
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(()=>{b.textContent='Copied'},()=>{b.textContent='Copy was blocked by the browser'});return}
+  if(b.dataset.del!=null&&confirm('Delete this trade from the log?')){log.splice(+b.dataset.del,1);store.set('mind.log',log);drawLog()}
+};
+drawLog();
 
 /* ---------- pay for the ticket ---------- */
 let budget=store.get('mind.budget',200);
@@ -382,6 +482,8 @@ function openCalm(){
   $('calmH').textContent=r>0?money(r)+' paid.':'Paid.';
   $('calmSub').textContent=r>0?'That money is already spent. It went when you clicked. Nothing on the screen can take more than that from you.':'Your stop is already paid for. Nothing on the screen can take more than that from you.';
   $('calmLine').textContent=line||'your line';
+  const open=store.get('mind.open',null);$('calmIn').hidden=!open;if(open)$('calmIn').textContent='You got in because: '+open.why;
+  $('calmWhy').value='';
   $('urge').hidden=true;$('wantOut').hidden=false;
   $('calm').hidden=false;document.body.style.overflow='hidden';
   let inhale=true;const b=$('breath');
@@ -394,9 +496,13 @@ function fmt(s){s=Math.ceil(s);return Math.floor(s/60)+':'+String(s%60).padStart
 function closeCalm(how){
   clearTimeout(breathT);clearInterval(cdT);clearInterval(urgeT);
   $('calm').hidden=true;document.body.style.overflow='';
-  if(how)logExit(how);
+  if(how)logExit(how,$('calmWhy').value.trim());
 }
-$('payGo').onclick=openCalm;
+$('payGo').onclick=()=>{
+  if(store.get('mind.open',null)){openCalm();return}
+  thenCalm=true;say('Paid. Now write why you\'re getting in, and calm mode opens.');
+  $('hLog').scrollIntoView({block:'start'});window.scrollBy(0,-70);
+};
 $('wantOut').onclick=()=>{
   $('wantOut').hidden=true;const u=$('urge');u.hidden=false;
   const draw=()=>{const s=toClose();

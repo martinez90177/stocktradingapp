@@ -53,7 +53,7 @@ const ITEMS: { id: NavPage; label: string; long: string; hint: string }[] = [
   { id: "stocks", label: "Stocks", long: "Stock Practice", hint: "Replay a real stock day and trade it" },
   { id: "futures", label: "Futures", long: "Futures Practice", hint: "Replay NQ / ES futures on a funded-account ruleset" },
   { id: "plan", label: "Plan", long: "Game Plan", hint: "Turn posted levels into a stop, a size and a checklist for your funded account" },
-  { id: "mind", label: "Mind", long: "Mind", hint: "Hold drill, calm mode and your plan-exit score" },
+  { id: "mind", label: "Mind", long: "Mind", hint: "Log why you got in and out, calm mode, hold drill" },
   { id: "journal", label: "Journal", long: "Journal", hint: "Your trades and stats" },
 ];
 
