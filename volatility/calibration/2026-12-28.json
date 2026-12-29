@@ -1,9 +1,9 @@
 {
   "date": "2026-12-28",
-  "measuredAt": "2026-12-29T13:26:00.735Z",
+  "measuredAt": "2026-12-29T14:20:18.460Z",
   "index": {
     "VXN": 21.02,
-    "VIX": 15.8
+    "VIX": 15.71
   },
   "symbols": {
     "AAPL": {
@@ -69,7 +69,7 @@
     "IWM": {
       "index": "VIX",
       "atm": 0.1153,
-      "ratio": 0.73,
+      "ratio": 0.734,
       "skew": 0.831,
       "skewT": 1,
       "prints": 8,
@@ -139,7 +139,7 @@
     "SPY": {
       "index": "VIX",
       "atm": 0.1023,
-      "ratio": 0.647,
+      "ratio": 0.651,
       "skew": -1.272,
       "skewT": 1,
       "prints": 26,
