@@ -1,0 +1,140 @@
+{
+  "date": "2026-12-30",
+  "measuredAt": "2026-12-30T17:51:51.595Z",
+  "index": {
+    "VXN": 22.55,
+    "VIX": 16.42
+  },
+  "symbols": {
+    "AAPL": {
+      "index": "VXN",
+      "atm": 0.1647,
+      "ratio": 0.73,
+      "skew": 1.317,
+      "skewT": 1.48,
+      "prints": 8,
+      "spot": 338.81,
+      "expiry": "2026-12-31"
+    },
+    "AMD": {
+      "index": "VXN",
+      "atm": 0.4337,
+      "ratio": 1.923,
+      "skew": 9.482,
+      "skewT": 0.48,
+      "prints": 11,
+      "spot": 472.4896,
+      "expiry": "2026-12-30"
+    },
+    "AMZN": {
+      "index": "VXN",
+      "atm": 0.232,
+      "ratio": 1.029,
+      "skew": 3.308,
+      "skewT": 1.48,
+      "prints": 7,
+      "spot": 271.97,
+      "expiry": "2026-12-31"
+    },
+    "GOOGL": {
+      "index": "VXN",
+      "atm": 0.2292,
+      "ratio": 1.017,
+      "skew": 2.193,
+      "skewT": 1.48,
+      "prints": 9,
+      "spot": 281.285,
+      "expiry": "2026-12-31"
+    },
+    "IWM": {
+      "index": "VIX",
+      "atm": 0.0787,
+      "ratio": 0.479,
+      "skew": 4.685,
+      "skewT": 0.48,
+      "prints": 4,
+      "spot": 262.16,
+      "expiry": "2026-12-30"
+    },
+    "META": {
+      "index": "VXN",
+      "atm": 0.1628,
+      "ratio": 0.722,
+      "skew": 2.808,
+      "skewT": 0.48,
+      "prints": 9,
+      "spot": 704.45,
+      "expiry": "2026-12-30"
+    },
+    "MSFT": {
+      "index": "VXN",
+      "atm": 0.1424,
+      "ratio": 0.632,
+      "skew": 4.493,
+      "skewT": 0.48,
+      "prints": 4,
+      "spot": 461.305,
+      "expiry": "2026-12-30"
+    },
+    "MU": {
+      "index": "VXN",
+      "atm": 0.2201,
+      "ratio": 0.976,
+      "skew": 4.934,
+      "skewT": 0.48,
+      "prints": 15,
+      "spot": 696.5451,
+      "expiry": "2026-12-30"
+    },
+    "NVDA": {
+      "index": "VXN",
+      "atm": 0.2177,
+      "ratio": 0.965,
+      "skew": 4.805,
+      "skewT": 0.48,
+      "prints": 6,
+      "spot": 136.4501,
+      "expiry": "2026-12-30"
+    },
+    "PLTR": {
+      "index": "VXN",
+      "atm": 0.3038,
+      "ratio": 1.347,
+      "skew": 3.969,
+      "skewT": 1.48,
+      "prints": 6,
+      "spot": 210.9568,
+      "expiry": "2026-12-31"
+    },
+    "QQQ": {
+      "index": "VXN",
+      "atm": 0.1342,
+      "ratio": 0.595,
+      "skew": 3.491,
+      "skewT": 0.48,
+      "prints": 16,
+      "spot": 668.72,
+      "expiry": "2026-12-30"
+    },
+    "SPY": {
+      "index": "VIX",
+      "atm": 0.0942,
+      "ratio": 0.574,
+      "skew": 3.617,
+      "skewT": 0.48,
+      "prints": 14,
+      "spot": 729.67,
+      "expiry": "2026-12-30"
+    },
+    "TSLA": {
+      "index": "VXN",
+      "atm": 0.1685,
+      "ratio": 0.747,
+      "skew": 2.202,
+      "skewT": 0.48,
+      "prints": 6,
+      "spot": 383.24,
+      "expiry": "2026-12-30"
+    }
+  }
+}
